@@ -4,6 +4,7 @@
  * cancelarlo o escribirle al dueño. En el teléfono, arriba, el acceso a "Ventas y stock" con lo que hay para revisar.
  */
 import { useFocusEffect } from "expo-router";
+import { InsigniaModo } from "../common/ModoCuenta";
 import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { ClinicasRepo } from "../../data/repositorio/clinicasRepo";
@@ -75,6 +76,8 @@ export function HoyRecepcion() {
       titulo="Hoy" subtitulo={clinica ? `${clinica.nombre} · ${fecha}` : fecha} scroll={false} bordes={["top"]}
       derecha={clinica ? <LogoVeterinaria logoPath={clinica.logo_path} nombre={clinica.nombre} tamano={44} /> : undefined}
     >
+      {/* En el teléfono no hay menú lateral: el modo (recepción, titularidad o administración) se ve acá */}
+      {escritorio ? null : <InsigniaModo estilo={{ marginBottom: 4 }} />}
       {accesoVentas}
       {sinVets ? (
         <SinVeterinarios />

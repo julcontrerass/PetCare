@@ -6,6 +6,7 @@
  * En pantallas anchas (>= 900 dp, la web de escritorio) las listas se ven en dos columnas.
  */
 import { useCallback, useRef, useState, type ReactNode } from "react";
+import { InsigniaModo } from "../common/ModoCuenta";
 import { BackHandler, FlatList, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -361,6 +362,8 @@ export function HomeAdmin() {
         <View style={estilos.cabeceraTextos}>
           <Texto variante="titulo" tamano={26} numberOfLines={1}>Panel de control</Texto>
           <Texto variante="subtitulo" tamano={13}>{textoFecha}</Texto>
+          {/* En el teléfono no hay menú lateral: el modo se ve acá */}
+          {escritorio ? null : <InsigniaModo estilo={{ marginTop: 6 }} />}
         </View>
         <BotonIcono icono="persona" accessibilityLabel="Cuenta de administrador" onPress={() => setCuentaAbierta(true)} />
       </View>

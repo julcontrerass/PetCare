@@ -173,11 +173,30 @@ describe("Menú lateral del dueño", () => {
 });
 
 describe("Menú lateral del veterinario", () => {
-  it("marca la sección de cada ruta, también en las pantallas de detalle", () => {
+  it("reconoce la sección de cada ruta", () => {
     expect(seccionLateralVet("/vet")).toBe("inicio");
-    expect(seccionLateralVet("/vet/paciente/1")).toBe("pacientes");
-    expect(seccionLateralVet("/vet/evento/1")).toBe("agenda");
+    expect(seccionLateralVet("/vet/pacientes")).toBe("pacientes");
     expect(seccionLateralVet("/vet/perfil")).toBe("perfil");
+    expect(seccionLateralVet("/vet/ventas")).toBe("ventas");
+  });
+
+  it("una pantalla que se abre encima deja marcada la sección de la que se vino", async () => {
+    // Desde el inicio se abre la ficha de un paciente: sigue marcado Inicio, no Pacientes
+    const { rerender } = await render(<MenuLateralVet ruta="/vet" />);
+    await rerender(<MenuLateralVet ruta="/vet/paciente/1" />);
+    expect(screen.getByRole("link", { name: "Inicio" }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole("link", { name: "Pacientes" }).props.accessibilityState.selected).toBe(false);
+    // Desde la agenda se abre un turno: sigue marcada la Agenda
+    await rerender(<MenuLateralVet ruta="/vet/agenda" />);
+    await rerender(<MenuLateralVet ruta="/vet/evento/1" />);
+    expect(screen.getByRole("link", { name: "Agenda" }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it("muestra en qué modo está la cuenta", async () => {
+    await ingresarComoVeterinario();
+    await render(<MenuLateralVet ruta="/vet" />);
+    expect(screen.getByLabelText("Estás en: Veterinario")).toBeTruthy();
+    expect(screen.getByText("Modo veterinario")).toBeTruthy();
   });
 
   it("el botón principal abre Agregar consulta", async () => {

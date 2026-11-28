@@ -493,7 +493,8 @@ const estilos = StyleSheet.create({
   loginRaiz: { flex: 1 },
   loginContenido: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 28, paddingTop: 28, paddingBottom: 24 },
   logoCaja: { alignSelf: "center", alignItems: "center", width: 170 },
-  logo: { width: 170, aspectRatio: 840 / 648 },
+  // Alto explícito: en la web (también la del celular) `aspectRatio` con `width` deja la imagen con su alto natural, enorme
+  logo: { width: 170, height: (170 * 648) / 840 },
   lema: {
     position: "absolute", right: -70, top: -4, transform: [{ rotate: "-12deg" }], color: Colores.tealDark, fontSize: 14, fontStyle: "italic",
     lineHeight: 15, fontFamily: Platform.select({ web: "cursive", ios: "Snell Roundhand", default: "serif" }),

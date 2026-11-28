@@ -3,6 +3,7 @@
  * Inicio: resumen del próximo turno, accesos rápidos, mascotas, recordatorios y actividad reciente.
  */
 import { LinearGradient } from "expo-linear-gradient";
+import { InsigniaModo } from "../common/ModoCuenta";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { DuenoRepo } from "../../data/repositorio/duenoRepo";
 import type { Mascota } from "../../model/modelos";
@@ -122,6 +123,8 @@ export default function HomePantalla() {
           <Texto variante="chico" tamano={13} style={{ marginTop: 2, marginRight: 8 }}>
             {`${Fechas.diaSemana(hoy)} ${hoy.dayOfMonth} de ${Fechas.nombreMes(hoy.monthValue).toLowerCase()} · ¿Cómo están tus mascotas?`}
           </Texto>
+          {/* En el teléfono no hay menú lateral: el modo se ve acá */}
+          {escritorio ? null : <InsigniaModo estilo={{ marginTop: 6 }} />}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Notificaciones" onPress={() => NavDueno.mostrarNotificaciones()} style={[estilos.campana, cursorTocable]}>
           <Icono nombre="notificacion" tamano={22} color={Colores.brandNavy} />

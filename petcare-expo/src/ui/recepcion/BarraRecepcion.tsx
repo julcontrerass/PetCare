@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { useMargenes } from "../common/Margenes";
 import { MarcaVeterinaria } from "../common/LogoVeterinaria";
-import { MenuLateral } from "../common/MenuLateral";
+import { MenuLateral, useSeccionMarcada } from "../common/MenuLateral";
 import { Colores, sombra } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useFoco } from "../common/Web";
@@ -73,17 +73,18 @@ export function BarraRecepcion({ seleccionada, alElegir }: { seleccionada: Secci
   );
 }
 
-/** Solapa del menú lateral para una ruta de la recepción (`/recepcion/turno-nuevo` marca Agenda). */
-function seccionLateral(ruta: string): SeccionRecepcion {
+/** Sección de una ruta de la recepción: la pestaña, "ventas" o el nombre de una pantalla que se abre encima. */
+function seccionLateral(ruta: string): string {
   const primero = ruta.replace(/^\/recepcion\/?/, "").split("/")[0] ?? "";
   if (primero === "" || primero === "index") return "hoy";
-  if (primero === "turno-nuevo") return "agenda";
-  return (["agenda", "pacientes", "perfil"] as const).find((s) => s === primero) ?? "hoy";
+  return primero;
 }
 
 /** El formato de escritorio: las cuatro solapas y "Nuevo turno" en el menú lateral. */
 export function MenuLateralRecepcion({ ruta }: { ruta: string }) {
-  const actual = seccionLateral(ruta);
+  const seccion = seccionLateral(ruta);
+  // "Turno nuevo" se abre encima: queda marcada la sección de la que se vino
+  const actual = useSeccionMarcada(seccion, ["hoy", "agenda", "pacientes", "perfil", "ventas"].includes(seccion), "hoy");
   const ir: Record<SeccionRecepcion, () => void> = {
     hoy: () => NavRecepcion.irAHoy(),
     agenda: () => NavRecepcion.irAAgenda(),
@@ -99,7 +100,7 @@ export function MenuLateralRecepcion({ ruta }: { ruta: string }) {
         activo: actual === s.seccion, alTocar: ir[s.seccion],
       }))}
       otras={ComercioRepo.veterinarias.length > 0
-        ? [{ clave: "ventas", texto: "Ventas y stock", icono: "grafico", alTocar: () => NavRecepcion.irAVentas() }]
+        ? [{ clave: "ventas", texto: "Ventas y stock", icono: "grafico", activo: actual === "ventas", alTocar: () => NavRecepcion.irAVentas() }]
         : undefined}
       alCerrarSesion={() => NavRecepcion.cerrarSesion()}
     />

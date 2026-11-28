@@ -1,8 +1,10 @@
 /**
  * Menú lateral del formato de escritorio (web ancha): reemplaza la barra inferior del teléfono en los tres roles.
- * Arriba el logo y la acción principal, después las secciones y, separadas, las opciones secundarias; al pie,
- * cerrar sesión.
+ * Arriba el logo, el modo en que está la cuenta (dueño, veterinario, recepción, administrador) y la acción principal;
+ * después las secciones y, separadas, las opciones secundarias; al pie, la cuenta (foto, nombre y rol) y cerrar
+ * sesión. La sección actual se marca con un fondo y una barra a la izquierda.
  */
+import { useRef } from "react";
 import type { ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icono, type NombreIcono } from "./Icono";
@@ -11,6 +13,7 @@ import { useMargenes } from "./Margenes";
 import { Colores, sombra } from "./tema";
 import { Texto } from "./Texto";
 import { ANCHO_MENU_LATERAL, cursorTocable, estiloFoco, useEscritorio, useFoco } from "./Web";
+import { InsigniaModo, TarjetaCuenta } from "./ModoCuenta";
 
 const LOGO = require("../../../assets/images/logo_petcare.png") as number;
 
@@ -57,6 +60,7 @@ function Item({ item, peligro }: { item: ItemMenuLateral; peligro?: boolean }) {
         estiloFoco(foco.enfocado),
       ]}
     >
+      {activo ? <View style={estilos.barraActiva} /> : null}
       <View>
         <Icono nombre={item.icono} tamano={22} color={color} />
         <Insignia cantidad={item.insignia ?? 0} estilo={estilos.insignia} />
@@ -103,6 +107,7 @@ export function MenuLateral({ marca, principal, secciones, otras, alCerrarSesion
       ) : (
         <Image source={LOGO} resizeMode="contain" accessibilityLabel="Logo de PetCare" style={estilos.logo} />
       )}
+      <InsigniaModo grande estilo={estilos.modo} />
       {principal ? <BotonPrincipal {...principal} /> : null}
       <ScrollView style={estilos.lista} contentContainerStyle={estilos.listaContenido} showsVerticalScrollIndicator={false}>
         {secciones.map((s) => (
@@ -117,11 +122,22 @@ export function MenuLateral({ marca, principal, secciones, otras, alCerrarSesion
           </>
         ) : null}
       </ScrollView>
+      <TarjetaCuenta />
       {alCerrarSesion ? (
         <Item item={{ clave: "cerrar-sesion", texto: "Cerrar sesión", icono: "salir", alTocar: alCerrarSesion }} peligro />
       ) : null}
     </View>
   );
+}
+
+/**
+ * La sección del menú que se marca. [seccion] es la de la ruta; si es una pantalla que se abre encima ([esPestana]
+ * false, como la ficha de un paciente o un turno), queda marcada la última pestaña en la que se estuvo.
+ */
+export function useSeccionMarcada(seccion: string, esPestana: boolean, inicial: string): string {
+  const ultima = useRef(inicial);
+  if (esPestana) ultima.current = seccion;
+  return esPestana ? seccion : ultima.current;
 }
 
 /**
@@ -152,7 +168,7 @@ const estilos = StyleSheet.create({
   },
   // Alto explícito: en la web `aspectRatio` con `width` deja la imagen con su alto natural
   logo: { width: 130, height: (130 * 648) / 840, alignSelf: "center", marginBottom: 20 },
-  marca: { marginBottom: 20, paddingHorizontal: 4 },
+  marca: { marginBottom: 16, paddingHorizontal: 4 },
   principal: {
     flexDirection: "row",
     alignItems: "center",
@@ -169,6 +185,8 @@ const estilos = StyleSheet.create({
   listaContenido: { paddingBottom: 8 },
   item: { flexDirection: "row", alignItems: "center", minHeight: 44, paddingHorizontal: 12, borderRadius: 12, marginBottom: 2 },
   itemActivo: { backgroundColor: Colores.lightTeal },
+  barraActiva: { position: "absolute", left: 0, top: 10, bottom: 10, width: 4, borderRadius: 2, backgroundColor: Colores.primaryTeal },
+  modo: { alignSelf: "center", marginTop: -8, marginBottom: 16 },
   itemEncima: { backgroundColor: "#F2F4F4" },
   textoItem: { flex: 1, marginLeft: 12 },
   insignia: { position: "absolute", top: -8, right: -12 },

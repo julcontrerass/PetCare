@@ -8,7 +8,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Colores, sombra } from "../common/tema";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { useMargenes } from "../common/Margenes";
-import { MenuLateral } from "../common/MenuLateral";
+import { MenuLateral, useSeccionMarcada } from "../common/MenuLateral";
+import { ComercioRepo } from "../../data/repositorio/comercioRepo";
+import { useDatos } from "../common/useDatos";
 import { Texto } from "../common/Texto";
 import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useFoco } from "../common/Web";
 import { NavVet } from "./navegacionVet";
@@ -77,18 +79,19 @@ export function BarraVet({ seleccionada, alElegir, alAgregar }: BarraVetProps) {
   );
 }
 
-/** Solapa del menú lateral para una ruta del veterinario (`/vet/paciente/1` marca Pacientes). */
+/** Sección de una ruta del veterinario: la pestaña, "ventas" o el nombre de una pantalla que se abre encima. */
 export function seccionLateralVet(ruta: string): string {
   const primero = ruta.replace(/^\/vet\/?/, "").split("/")[0] ?? "";
   if (primero === "" || primero === "index") return "inicio";
-  if (primero === "paciente" || primero === "dueno-nuevo") return "pacientes";
-  if (primero === "evento") return "agenda";
   return primero;
 }
 
 /** El formato de escritorio: las cuatro solapas y el botón "Agregar consulta" en el menú lateral. */
 export function MenuLateralVet({ ruta }: { ruta: string }) {
-  const actual = seccionLateralVet(ruta);
+  useDatos();
+  const seccion = seccionLateralVet(ruta);
+  // La ficha de un paciente, un turno o una consulta nueva se abren encima: queda marcada la sección de la que se vino
+  const actual = useSeccionMarcada(seccion, [...SOLAPAS.map((s) => s.seccion as string), "ventas"].includes(seccion), "inicio");
   const ir: Record<SeccionVet, () => void> = {
     inicio: () => NavVet.irAInicio(),
     pacientes: () => NavVet.irAPacientes(),
@@ -105,6 +108,9 @@ export function MenuLateralVet({ ruta }: { ruta: string }) {
         activo: actual === s.seccion,
         alTocar: ir[s.seccion],
       }))}
+      otras={ComercioRepo.veterinarias.length > 0
+        ? [{ clave: "ventas", texto: "Ventas", icono: "grafico", activo: actual === "ventas", alTocar: () => NavVet.irAVentas() }]
+        : undefined}
       alCerrarSesion={() => NavVet.cerrarSesion()}
     />
   );

@@ -4,6 +4,7 @@
  * recordar, y la campana de avisos (el panel lo dibuja el cascarón, `EstadoCascaron.abrirAvisos`).
  */
 import { LinearGradient } from "expo-linear-gradient";
+import { InsigniaModo } from "../common/ModoCuenta";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AgendaRepo, type EventoVet } from "../../data/repositorio/agendaRepo";
 import { NotificacionesVet } from "../../data/repositorio/notificacionesVet";
@@ -21,7 +22,7 @@ import { Tarjeta } from "../common/Tarjeta";
 import { Texto } from "../common/Texto";
 import { Colores, sombra } from "../common/tema";
 import { useDatos } from "../common/useDatos";
-import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
+import { cursorTocable, estiloFoco, useEscritorio, useFoco } from "../common/Web";
 import { FotoVet } from "../common/VetUi";
 import { PerfilVetRepo } from "../../data/repositorio/perfilVetRepo";
 import { EstadoCascaron } from "./estadoCascaronVet";
@@ -93,6 +94,7 @@ export function InicioVet() {
   const siguienteEspera = siguiente?.llegada === "en_espera";
   const paciente = siguiente ? PacientesRepo.porId(siguiente.pacienteId) : null;
   const sinLeer = NotificacionesVet.sinLeer;
+  const escritorio = useEscritorio();
 
   return (
     <PantallaBase bordes={["top"]} estiloContenido={{ paddingTop: 20 }}>
@@ -103,6 +105,8 @@ export function InicioVet() {
         <View style={{ flex: 1, marginLeft: 14, minWidth: 0 }}>
           <Texto variante="titulo" tamano={21} numberOfLines={1}>{`Hola, ${PerfilVetRepo.nombre}`}</Texto>
           <Texto variante="subtitulo" tamano={13}>{fecha}</Texto>
+          {/* En el teléfono no hay menú lateral: el modo se ve acá */}
+          {escritorio ? null : <InsigniaModo estilo={{ marginTop: 6 }} />}
         </View>
         <View style={{ width: 42, height: 42 }}>
           <Tocable onPress={() => EstadoCascaron.abrirAvisos()} etiqueta="Notificaciones" estilo={estilos.campana}>
