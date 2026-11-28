@@ -6,7 +6,7 @@ import type {
   NuevaMascotaDto, NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto,
   NuevoRecordatorioDto, NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto,
   RegistroSaludDto, RutaDto, SedeDto, SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto, VeterinarioDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
   EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "../../src/data/remoto/dtos";
 import { lugaresDe, normalizarPerfil, normalizarVeterinario } from "../../src/data/remoto/dtos";
@@ -203,6 +203,8 @@ export class FuenteEnMemoria extends FuenteBase {
           hora_cierre: sede.hora_cierre,
           activa: true,
           created_at: `2026-01-${String(reales.length + 1).padStart(2, "0")}`,
+          latitud: sede.latitud ?? null,
+          longitud: sede.longitud ?? null,
         },
       ];
     });
@@ -226,10 +228,25 @@ export class FuenteEnMemoria extends FuenteBase {
             pausa_desde: "pausa_desde" in cambios ? texto(cambios, "pausa_desde") : s.pausa_desde,
             pausa_hasta: "pausa_hasta" in cambios ? texto(cambios, "pausa_hasta") : s.pausa_hasta,
             servicios: Array.isArray(cambios["servicios"]) ? (cambios["servicios"] as unknown[]).map(String) : "servicios" in cambios ? null : s.servicios,
+            latitud: "latitud" in cambios ? (cambios["latitud"] as number | null) : s.latitud,
+            longitud: "longitud" in cambios ? (cambios["longitud"] as number | null) : s.longitud,
           };
         }),
       );
     }
+  }
+
+  /** Lo que "encuentra Google" en las pruebas; null = la búsqueda en el mapa no está configurada. */
+  ubicaciones: UbicacionEncontradaDto[] | null = null;
+
+  override async ubicarDireccion(direccion: string): Promise<UbicacionEncontradaDto[] | null> {
+    this.llamadas.push(`ubicarDireccion:${direccion}`);
+    return this.ubicaciones;
+  }
+
+  override async mapaUbicacion(latitud: number, longitud: number): Promise<string | null> {
+    this.llamadas.push(`mapaUbicacion:${latitud.toFixed(5)},${longitud.toFixed(5)}`);
+    return this.ubicaciones == null ? null : "data:image/png;base64,iVBORw0KGgo=";
   }
 
   /** Como veterinarias_para_turnos: las aprobadas, con sus datos públicos. */

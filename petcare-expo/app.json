@@ -53,6 +53,12 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PetCare usa tu ubicación solo cuando lo pedís, para mostrarte primero las veterinarias más cercanas. No se guarda."
+        }
       ]
     ],
     "experiments": {

@@ -165,6 +165,9 @@ export interface SedeVet {
   readonly servicios: string[] | null;
   /** La veterinaria a la que pertenece (null: consultorio propio). */
   readonly clinicaId: string | null;
+  /** Dónde está en el mapa (las dos o ninguna). */
+  readonly latitud: number | null;
+  readonly longitud: number | null;
 }
 
 export function crearSede(s: Partial<SedeVet> & { id: string; nombre: string }): SedeVet {
@@ -179,6 +182,8 @@ export function crearSede(s: Partial<SedeVet> & { id: string; nombre: string }):
     pausaHasta: s.pausaHasta ?? null,
     servicios: s.servicios ?? null,
     clinicaId: s.clinicaId ?? null,
+    latitud: s.latitud ?? null,
+    longitud: s.longitud ?? null,
   };
 }
 

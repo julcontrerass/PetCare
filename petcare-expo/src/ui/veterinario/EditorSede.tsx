@@ -1,6 +1,6 @@
 /*
  * Migrado de ui/veterinario/EditorSede.kt + sheet_sede_vet.xml: hoja para cargar o editar una veterinaria donde atiende
- * el veterinario (nombre, dirección, días, horario y pausa propios, y qué atiende ahí: todo lo que ofrece o solo una parte). La usa el perfil. A diferencia de `EditorSedeRegistro`
+ * el veterinario (nombre, dirección y su pin en el mapa, días, horario y pausa propios, y qué atiende ahí: todo lo que ofrece o solo una parte). La usa el perfil. A diferencia de `EditorSedeRegistro`
  * (el del registro), acá `alEliminar` recibe la función que cierra la hoja: quien llama decide si se puede borrar y
  * cuándo se cierra (por ejemplo, si el lugar tiene turnos pendientes la hoja queda abierta).
  */
@@ -14,6 +14,7 @@ import type { EntradaTexto } from "../auth/tipos";
 import { Boton } from "../common/Boton";
 import { Campo } from "../common/Campo";
 import { HojaInferior } from "../common/HojaInferior";
+import { MarcarEnMapa } from "../common/MarcarEnMapa";
 import { Texto } from "../common/Texto";
 import { Colores } from "../common/tema";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
@@ -52,6 +53,7 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
   const [nombre, setNombre] = useState(sede?.nombre ?? "");
   const [errorNombre, setErrorNombre] = useState<string | null>(null);
   const [direccion, setDireccion] = useState(sede?.direccion ?? "");
+  const [ubicacion, setUbicacion] = useState(sede?.latitud != null && sede?.longitud != null ? { latitud: sede.latitud, longitud: sede.longitud } : null);
   const [apertura, setApertura] = useState(sede?.apertura ?? "09:00");
   const [cierre, setCierre] = useState(sede?.cierre ?? "18:00");
   const [dias, setDias] = useState<number[]>(sede?.dias ?? [1, 2, 3, 4, 5]);
@@ -83,7 +85,9 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
     setDias((a) => (marcado ? [...new Set([...a, d])] : a.filter((x) => x !== d)));
 
   const guardar = () => {
-    const nuevo = crearSede({ id: sede?.id ?? "", nombre: nombre.trim(), direccion: direccion.trim(), dias: [...dias].sort((a, b) => a - b), apertura, cierre, ...deEsteLugar });
+    const nuevo = crearSede({ id: sede?.id ?? "", nombre: nombre.trim(), direccion: direccion.trim(), dias: [...dias].sort((a, b) => a - b), apertura, cierre, ...deEsteLugar,
+      clinicaId: sede?.clinicaId ?? null, latitud: ubicacion?.latitud ?? null, longitud: ubicacion?.longitud ?? null,
+    });
     if (nuevo.nombre.trim() === "") {
       setErrorNombre("Ingresá el nombre de la veterinaria");
       refNombre.current?.focus();
@@ -102,7 +106,11 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
         ref={refNombre} estilo={estilos.campo} etiqueta="Nombre de la veterinaria" placeholder="Ej: Veterinaria Central" value={nombre}
         onChangeText={(t) => { setNombre(t); setErrorNombre(null); }} error={errorNombre} autoCapitalize="words"
       />
-      <Campo estilo={estilos.campo} etiqueta="Dirección" placeholder="Calle, número y ciudad" value={direccion} onChangeText={setDireccion} autoCapitalize="words" />
+      <Campo estilo={estilos.campo} etiqueta="Dirección" placeholder="Calle, número y ciudad" value={direccion}
+        // Otra dirección: el pin anterior ya no corresponde
+        onChangeText={(t) => { setDireccion(t); setUbicacion(null); }} autoCapitalize="words"
+      />
+      <MarcarEnMapa direccion={direccion} ubicacion={ubicacion} alCambiar={setUbicacion} />
 
       <Texto variante="etiqueta" style={estilos.etiqueta}>Días de atención</Texto>
       <GrupoChips espacioVertical={4}>

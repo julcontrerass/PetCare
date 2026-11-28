@@ -22,6 +22,7 @@ import type { AjusteFoto, SedeVet } from "../../model/modelos";
 import { TiposMascota } from "../../model/tiposMascota";
 import { pisaPausa } from "../../model/bloqueos";
 import { Fechas } from "../../util/fechas";
+import { distanciaKm, type Punto } from "../../util/geo";
 import { LocalDate, LocalDateTime, Reloj, YearMonth } from "../../util/tiempo";
 import { Imagenes } from "../imagenes";
 import { ArchivosRepo } from "./archivosRepo";
@@ -74,6 +75,31 @@ export interface LugarDeTurno {
   logoPath: string | null;
   esVeterinaria: boolean;
   atienden: { vet: VeterinarioAcceso; sede: SedeVet }[];
+  /** Qué tan lejos queda del dueño (el más cercano de sus lugares marcados en el mapa); null sin ubicación. */
+  distanciaKm: number | null;
+}
+
+/** Qué tan lejos queda ese lugar del punto; null si el lugar no está marcado en el mapa o no hay punto. */
+export function distanciaASede(sede: SedeVet, origen: Punto | null): number | null {
+  if (!origen || sede.latitud == null || sede.longitud == null) return null;
+  return distanciaKm(origen, { latitud: sede.latitud, longitud: sede.longitud });
+}
+
+/** La menor de las distancias conocidas; null si no hay ninguna. */
+export function masCerca(distancias: (number | null)[]): number | null {
+  const conocidas = distancias.filter((d): d is number => d != null);
+  return conocidas.length > 0 ? Math.min(...conocidas) : null;
+}
+
+/** Primero lo más cercano; lo que no está marcado en el mapa, al final y por nombre. */
+export function porCercania<T>(lista: T[], distancia: (x: T) => number | null, nombre: (x: T) => string): T[] {
+  return [...lista].sort((a, b) => {
+    const da = distancia(a);
+    const db = distancia(b);
+    if (da != null && db != null && da !== db) return da - db;
+    if ((da == null) !== (db == null)) return da == null ? 1 : -1;
+    return nombre(a).localeCompare(nombre(b));
+  });
 }
 
 export interface TomaDelDia {
@@ -541,6 +567,8 @@ class DuenoRepoImpl {
       pausaHasta: it.pausa_hasta ? it.pausa_hasta.slice(0, 5) : null,
       servicios: it.servicios ?? null,
       clinicaId: it.clinica_id ?? null,
+      latitud: it.latitud ?? null,
+      longitud: it.longitud ?? null,
     }));
     const principal = sedes[0] ?? null;
     // A los dueños (y a la recepción) solo se les ofrecen los servicios y las especialidades con el título aprobado
@@ -1021,9 +1049,10 @@ class DuenoRepoImpl {
 
   /**
    * Dónde se puede sacar el turno de ese servicio para ese tipo de mascota: cada veterinaria con sus veterinarios que
-   * lo atienden ahí (y el lugar), y cada consultorio propio como un lugar más. Por nombre.
+   * lo atienden ahí (y el lugar), y cada consultorio propio como un lugar más. Por nombre o, con [origen] (dónde está
+   * el dueño), primero lo más cercano.
    */
-  lugaresParaTurno(servicio: string | null, tipoMascota: string | null = null): LugarDeTurno[] {
+  lugaresParaTurno(servicio: string | null, tipoMascota: string | null = null, origen: Punto | null = null): LugarDeTurno[] {
     const grupos = new Map<string, LugarDeTurno>();
     for (const vet of this.veterinariosPara(servicio, tipoMascota)) {
       for (const sede of this.lugaresPara(vet, servicio)) {
@@ -1031,13 +1060,14 @@ class DuenoRepoImpl {
         const clave = sede.clinicaId ?? `sede:${sede.id}`;
         const grupo: LugarDeTurno = grupos.get(clave) ?? {
           clave, nombre: clinica?.nombre ?? sede.nombre, direccion: clinica?.direccion ?? sede.direccion ?? "",
-          telefono: clinica?.telefono ?? null, logoPath: clinica?.logo_path ?? null, esVeterinaria: !!clinica, atienden: [],
+          telefono: clinica?.telefono ?? null, logoPath: clinica?.logo_path ?? null, esVeterinaria: !!clinica, atienden: [], distanciaKm: null,
         };
         if (!grupo.atienden.some((a) => a.vet.id === vet.id)) grupo.atienden.push({ vet, sede });
+        grupo.distanciaKm = masCerca([grupo.distanciaKm, distanciaASede(sede, origen)]);
         grupos.set(clave, grupo);
       }
     }
-    return [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
+    return porCercania([...grupos.values()], (l) => l.distanciaKm, (l) => l.nombre);
   }
 
   /** Los lugares del veterinario donde se atiende ese servicio (sin lugares propios, el de siempre). */

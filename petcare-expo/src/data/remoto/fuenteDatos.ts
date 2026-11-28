@@ -1,6 +1,6 @@
 import type {
   AccesoDto, AccesoHistorialDto, ActividadDto, ArchivoDto, BloqueoAfectadoDto, BloqueoDto,
-  MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
+  MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
   EstudioTurnoDto, HoraOcupadaDto, InformeDto, InvitacionCoduenoDto, JsonObject, MascotaDto, NotificacionDto, NuevaCuentaDuenoDto, NuevaMascotaDto,
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
@@ -64,6 +64,10 @@ export interface FuenteDatos {
   eliminarBloqueo(id: string): Promise<void>;
   /** Las veterinarias aprobadas con sus datos públicos, para elegir dónde sacar un turno. */
   veterinariasParaTurnos(): Promise<VeterinariaParaTurnoDto[]>;
+  /** Busca la dirección en Google (hasta 3 resultados); null si la búsqueda en el mapa no está configurada. */
+  ubicarDireccion(direccion: string): Promise<UbicacionEncontradaDto[] | null>;
+  /** La imagen del mapa centrada en ese punto (data URI), sin marcador; null si no está configurada. */
+  mapaUbicacion(latitud: number, longitud: number): Promise<string | null>;
   // ---------- Stock y ventas ----------
   productos(clinicaId: string): Promise<ProductoDto[]>;
   guardarProducto(clinicaId: string, p: NuevoProductoDto): Promise<string>;
@@ -274,6 +278,8 @@ export class FuenteBase implements FuenteDatos {
   async eliminarBloqueo(_id: string): Promise<void> {}
   async catalogoServicios(): Promise<ItemCatalogo[]> { return []; }
   async veterinariasParaTurnos(): Promise<VeterinariaParaTurnoDto[]> { return []; }
+  async ubicarDireccion(_d: string): Promise<UbicacionEncontradaDto[] | null> { return null; }
+  async mapaUbicacion(_la: number, _lo: number): Promise<string | null> { return null; }
   async productos(_c: string): Promise<ProductoDto[]> { return []; }
   async guardarProducto(_c: string, _p: NuevoProductoDto): Promise<string> { return ""; }
   async registrarIngreso(_p: string, _c: number, _m: string, _v: string | null): Promise<void> {}

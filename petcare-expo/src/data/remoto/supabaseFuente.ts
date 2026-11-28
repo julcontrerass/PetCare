@@ -9,7 +9,7 @@ import type {
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
   SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "./dtos";
 import { normalizarPerfil } from "./dtos";
 import type { ItemCatalogo } from "../catalogoMedico";
@@ -285,6 +285,25 @@ export class SupabaseFuente implements FuenteDatos {
 
   async veterinariasParaTurnos(): Promise<VeterinariaParaTurnoDto[]> {
     return ok(await this.cliente.rpc("veterinarias_para_turnos")) as VeterinariaParaTurnoDto[];
+  }
+
+  async ubicarDireccion(direccion: string): Promise<UbicacionEncontradaDto[] | null> {
+    const r = await this.ubicar({ accion: "buscar", direccion });
+    return r == null ? null : ((r.resultados as UbicacionEncontradaDto[] | undefined) ?? []);
+  }
+
+  async mapaUbicacion(latitud: number, longitud: number): Promise<string | null> {
+    const r = await this.ubicar({ accion: "mapa", latitud, longitud });
+    return r == null ? null : typeof r.imagen === "string" ? r.imagen : null;
+  }
+
+  /** Llama a ubicar-direccion: null si no está configurada (sin clave de Google); cualquier otra falla, error. */
+  private async ubicar(cuerpo: object): Promise<Record<string, unknown> | null> {
+    const { data, error } = await this.cliente.functions.invoke("ubicar-direccion", { body: cuerpo });
+    const r = (data ?? null) as Record<string, unknown> | null;
+    if (r?.error === "sin_configurar") return null;
+    if (error || !r?.ok) throw new Error("No pudimos buscar en el mapa. Probá de nuevo.");
+    return r;
   }
 
   async productos(clinicaId: string): Promise<ProductoDto[]> {

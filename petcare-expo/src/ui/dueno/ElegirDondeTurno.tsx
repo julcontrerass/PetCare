@@ -2,16 +2,20 @@
  * Al sacar un turno, dónde y con quién: "Por veterinaria" muestra las veterinarias (y consultorios) donde se atiende el
  * servicio elegido, con su logo, su dirección y cuántos veterinarios lo atienden; tocar una muestra esos veterinarios y
  * elegir uno ya fija el lugar. "Por veterinario" es la lista de veterinarios de siempre (y, si atiende en varios
- * lugares, dónde). Las dos tienen buscador.
+ * lugares, dónde). Las dos tienen buscador y "Más cercanas primero", que pide la ubicación en ese momento (no se guarda)
+ * y ordena por distancia a los lugares marcados en el mapa.
  */
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { CatalogoMedico } from "../../data/catalogoMedico";
-import { DuenoRepo, type LugarDeTurno } from "../../data/repositorio/duenoRepo";
+import { distanciaASede, DuenoRepo, masCerca, porCercania, type LugarDeTurno } from "../../data/repositorio/duenoRepo";
+import { Ubicacion } from "../../data/ubicacion";
 import { textoHorarioSede, textoLugarSede, type SedeVet, type VeterinarioAcceso } from "../../model/modelos";
+import { textoDistancia, type Punto } from "../../util/geo";
 import { Avatar } from "../common/Avatar";
 import { coincide } from "../common/Buscador";
 import { Campo } from "../common/Campo";
+import { Chip } from "../common/Chip";
 import { Icono } from "../common/Icono";
 import { LogoVeterinaria } from "../common/LogoVeterinaria";
 import { Tarjeta } from "../common/Tarjeta";
@@ -29,8 +33,8 @@ export function textoEstadoVeterinario(estado: VeterinarioAcceso["estado"]): str
 
 type Modo = "veterinaria" | "veterinario";
 
-function FilaVeterinario({ v, categoria, elegido, alTocar, detalle }: {
-  v: VeterinarioAcceso; categoria: string | null; elegido: boolean; alTocar: () => void; detalle?: string;
+function FilaVeterinario({ v, categoria, elegido, alTocar, detalle, distancia = null }: {
+  v: VeterinarioAcceso; categoria: string | null; elegido: boolean; alTocar: () => void; detalle?: string; distancia?: number | null;
 }) {
   return (
     <Pressable
@@ -41,7 +45,7 @@ function FilaVeterinario({ v, categoria, elegido, alTocar, detalle }: {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Texto variante="cuerpo" peso="bold" numberOfLines={1}>{v.nombre}</Texto>
         <Texto variante="chico" tamano={12.5}>
-          {[detalle, `${v.matricula} · ${textoEstadoVeterinario(v.estado)}`, `Turno de ${CatalogoMedico.textoDuracion(v.duracionDe(categoria))}`].filter(Boolean).join("\n")}
+          {[distancia != null ? textoDistancia(distancia) : null, detalle, `${v.matricula} · ${textoEstadoVeterinario(v.estado)}`, `Turno de ${CatalogoMedico.textoDuracion(v.duracionDe(categoria))}`].filter(Boolean).join("\n")}
         </Texto>
       </View>
       <Icono nombre={elegido ? "checkCirculo" : "chevronDerecha"} tamano={24} color={elegido ? Colores.primaryTeal : Colores.textGray} />
@@ -49,9 +53,9 @@ function FilaVeterinario({ v, categoria, elegido, alTocar, detalle }: {
   );
 }
 
-function TarjetaLugar({ l, categoria, abierto, alAbrir, veterinario, sedeId, alElegir }: {
+function TarjetaLugar({ l, categoria, abierto, alAbrir, veterinario, sedeId, alElegir, origen }: {
   l: LugarDeTurno; categoria: string | null; abierto: boolean; alAbrir: () => void;
-  veterinario: string | null; sedeId: string | null; alElegir: (v: VeterinarioAcceso, s: SedeVet) => void;
+  veterinario: string | null; sedeId: string | null; alElegir: (v: VeterinarioAcceso, s: SedeVet) => void; origen: Punto | null;
 }) {
   const elegidoAca = l.atienden.find((a) => a.vet.nombre === veterinario && (sedeId == null || a.sede.id === sedeId));
   const cuantos = l.atienden.length === 1 ? "1 veterinario" : `${l.atienden.length} veterinarios`;
@@ -65,7 +69,11 @@ function TarjetaLugar({ l, categoria, abierto, alAbrir, veterinario, sedeId, alE
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Texto variante="cuerpo" peso="bold" numberOfLines={1}>{l.nombre}</Texto>
-          {l.direccion ? <Texto variante="chico" tamano={12.5} numberOfLines={1}>{l.direccion}</Texto> : null}
+          {l.direccion || l.distanciaKm != null ? (
+            <Texto variante="chico" tamano={12.5} numberOfLines={1}>
+              {[l.distanciaKm != null ? textoDistancia(l.distanciaKm) : null, l.direccion].filter(Boolean).join(" · ")}
+            </Texto>
+          ) : null}
           <Texto variante="chico" tamano={12.5} color={Colores.primaryTeal}>
             {elegidoAca ? `Con ${elegidoAca.vet.nombre}` : `${cuantos} ${l.atienden.length === 1 ? "atiende" : "atienden"} ${categoria ?? "acá"}`}
           </Texto>
@@ -76,7 +84,7 @@ function TarjetaLugar({ l, categoria, abierto, alAbrir, veterinario, sedeId, alE
         <View style={estilos.adentro}>
           {l.atienden.map((a) => (
             <FilaVeterinario
-              key={a.vet.id} v={a.vet} categoria={categoria} detalle={textoHorarioSede(a.sede)}
+              key={a.vet.id} v={a.vet} categoria={categoria} detalle={textoHorarioSede(a.sede)} distancia={l.esVeterinaria ? null : distanciaASede(a.sede, origen)}
               elegido={a.vet.nombre === veterinario && (sedeId == null || a.sede.id === sedeId)} alTocar={() => alElegir(a.vet, a.sede)}
             />
           ))}
@@ -99,7 +107,10 @@ export function ElegirDondeTurno({ categoria, tipoMascota, elegibles, veterinari
   alElegirVeterinario: (v: VeterinarioAcceso) => void;
   alElegirSede: (s: SedeVet) => void;
 }) {
-  const lugares = DuenoRepo.lugaresParaTurno(categoria, tipoMascota);
+  const [origen, setOrigen] = useState<Punto | null>(null);
+  const [ubicando, setUbicando] = useState(false);
+  const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null);
+  const lugares = DuenoRepo.lugaresParaTurno(categoria, tipoMascota, origen);
   const [modo, setModo] = useState<Modo>(lugares.length > 0 ? "veterinaria" : "veterinario");
   const [busqueda, setBusqueda] = useState("");
   // Abierta: la veterinaria donde está el veterinario elegido (al editar) o la única que hay
@@ -107,7 +118,23 @@ export function ElegirDondeTurno({ categoria, tipoMascota, elegibles, veterinari
     lugares.find((l) => l.atienden.some((a) => a.vet.nombre === veterinario))?.clave ?? (lugares.length === 1 ? lugares[0].clave : null));
 
   const lugaresFiltrados = lugares.filter((l) => coincide(l.nombre, busqueda) || coincide(l.direccion, busqueda) || l.atienden.some((a) => coincide(a.vet.nombre, busqueda)));
-  const vetsFiltrados = elegibles.filter((v) => coincide(v.nombre, busqueda) || v.sedes.some((s) => coincide(s.nombre, busqueda)));
+  const distanciaVet = (v: VeterinarioAcceso) => masCerca(DuenoRepo.lugaresPara(v, categoria).map((s) => distanciaASede(s, origen)));
+  const vetsFiltrados = porCercania(
+    elegibles.filter((v) => coincide(v.nombre, busqueda) || v.sedes.some((s) => coincide(s.nombre, busqueda))),
+    distanciaVet, (v) => v.nombre,
+  );
+
+  const alternarCercania = async () => {
+    if (origen) return setOrigen(null);
+    setUbicando(true);
+    setAvisoUbicacion(null);
+    const r = await Ubicacion.actual();
+    setUbicando(false);
+    if ("punto" in r) return setOrigen(r.punto);
+    setAvisoUbicacion(r.error === "sin_permiso"
+      ? "Sin permiso para usar tu ubicación: se ordenan por nombre."
+      : "No pudimos saber dónde estás: se ordenan por nombre.");
+  };
   const elegido = elegibles.find((v) => v.nombre === veterinario) ?? null;
 
   return (
@@ -127,6 +154,15 @@ export function ElegirDondeTurno({ categoria, tipoMascota, elegibles, veterinari
         estilo={{ marginTop: 10 }} icono="buscar" forma="pildora" value={busqueda} onChangeText={setBusqueda} autoCorrect={false}
         placeholder={modo === "veterinaria" ? "Buscar veterinaria, dirección o veterinario…" : "Buscar veterinario…"}
       />
+      <View style={estilos.cercania}>
+        {ubicando ? <ActivityIndicator color={Colores.primaryTeal} /> : (
+          <Chip
+            texto={origen ? "Más cercanas primero" : "Ordenar por cercanía"} icono="ubicacion"
+            tono={origen ? "seleccionado" : "sinSeleccionar"} onPress={() => void alternarCercania()}
+          />
+        )}
+        {avisoUbicacion ? <Texto variante="chico" tamano={12.5} style={{ flex: 1 }}>{avisoUbicacion}</Texto> : null}
+      </View>
       <View style={{ marginTop: 10 }}>
         {modo === "veterinaria" ? (
           lugaresFiltrados.length === 0 ? (
@@ -134,7 +170,7 @@ export function ElegirDondeTurno({ categoria, tipoMascota, elegibles, veterinari
           ) : lugaresFiltrados.map((l) => (
             <TarjetaLugar
               key={l.clave} l={l} categoria={categoria} abierto={abierta === l.clave} alAbrir={() => setAbierta(abierta === l.clave ? null : l.clave)}
-              veterinario={veterinario} sedeId={sedeId}
+              veterinario={veterinario} sedeId={sedeId} origen={origen}
               alElegir={(v, s) => { alElegirVeterinario(v); alElegirSede(s); }}
             />
           ))
@@ -144,7 +180,7 @@ export function ElegirDondeTurno({ categoria, tipoMascota, elegibles, veterinari
               <Texto variante="subtitulo" tamano={14}>No hay veterinarios con ese nombre.</Texto>
             ) : vetsFiltrados.map((v) => (
               <Tarjeta key={v.nombre} relleno={0} seleccionada={v.nombre === veterinario} estilo={{ marginBottom: 10, overflow: "hidden" }}>
-                <FilaVeterinario v={v} categoria={categoria} elegido={v.nombre === veterinario} alTocar={() => alElegirVeterinario(v)} />
+                <FilaVeterinario v={v} categoria={categoria} elegido={v.nombre === veterinario} alTocar={() => alElegirVeterinario(v)} distancia={distanciaVet(v)} />
               </Tarjeta>
             ))}
             {elegido && elegido.sedes.length > 1 && lugaresDelElegido.length === 1 ? (
@@ -174,6 +210,7 @@ const estilos = StyleSheet.create({
   modos: { flexDirection: "row", gap: 8, marginTop: 10, padding: 4, borderRadius: 16, backgroundColor: Colores.lightTeal },
   modo: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 42, borderRadius: 12 },
   modoElegido: { backgroundColor: Colores.primaryTeal },
+  cercania: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, minHeight: 32 },
   cabeceraLugar: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   consultorio: { width: 48, height: 48, borderRadius: 12, backgroundColor: Colores.lightTeal, alignItems: "center", justifyContent: "center" },
   adentro: { paddingHorizontal: 8, paddingBottom: 8, borderTopWidth: 1, borderTopColor: Colores.dividerLight },

@@ -50,3 +50,10 @@ jest.mock("expo-camera", () => ({
   CameraView: () => null,
   useCameraPermissions: () => [{ granted: false, canAskAgain: true }, jest.fn(async () => ({ granted: false })), jest.fn()],
 }));
+
+// expo-location es nativo: en las pruebas el permiso se niega salvo que la prueba fije una posición
+jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: false })),
+  getCurrentPositionAsync: jest.fn(async () => { throw new Error("sin posición"); }),
+}));

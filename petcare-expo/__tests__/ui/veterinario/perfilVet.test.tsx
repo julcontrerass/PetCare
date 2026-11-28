@@ -201,6 +201,48 @@ describe("PerfilVet: lugares de atención", () => {
     expect(fuente().llamadas.some((l) => l.startsWith("eliminarSede:"))).toBe(true);
   });
 
+  it("un lugar se marca en el mapa con la dirección buscada; cambiar la dirección borra el pin", async () => {
+    fuente().yo = Escenario.veterinarioEnDosLugares();
+    await ingresarComo(Escenario.veterinarioEnDosLugares());
+    await render(<PerfilVet />);
+    fuente().ubicaciones = [{ direccion: "Av. Corrientes 1234, C1043 CABA, Argentina", latitud: -34.6037, longitud: -58.3816 }];
+
+    await fireEvent.press(screen.getByText("Consultorio Centro"));
+    await fireEvent.changeText(screen.getByPlaceholderText("Calle, número y ciudad"), "Av. Corrientes 1234, CABA");
+    expect(screen.getByText("Sin marcar en el mapa")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Marcar en el mapa" }));
+    await waitFor(() => expect(screen.getByText("Tocá el mapa donde está la entrada para mover el pin.")).toBeTruthy());
+    expect(fuente().llamadas).toContain("ubicarDireccion:Av. Corrientes 1234, CABA");
+    expect(fuente().llamadas).toContain("mapaUbicacion:-34.60370,-58.38160");
+    await fireEvent.press(screen.getByRole("button", { name: "Confirmar ubicación" }));
+    expect(screen.getByText("Marcada en el mapa")).toBeTruthy();
+
+    await fireEvent.press(screen.getByText("Guardar"));
+    await act(async () => {});
+    expect(PerfilVetRepo.sedes[1].latitud).toBeCloseTo(-34.6037, 6);
+    expect(fuente().llamadas.find((l) => l.startsWith("actualizarSede:"))).toContain("latitud");
+
+    // Otra dirección: el pin anterior ya no vale
+    await fireEvent.press(screen.getAllByText(/Consultorio Centro/)[0]);
+    expect(screen.getByText("Marcada en el mapa")).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText("Calle, número y ciudad"), "Otra calle 55, Rosario");
+    expect(screen.getByText("Sin marcar en el mapa")).toBeTruthy();
+  });
+
+  it("sin la búsqueda en el mapa configurada avisa y el lugar se guarda igual", async () => {
+    fuente().yo = Escenario.veterinarioEnDosLugares();
+    await ingresarComo(Escenario.veterinarioEnDosLugares());
+    await render(<PerfilVet />);
+    await fireEvent.press(screen.getByText("Consultorio Centro"));
+    await fireEvent.changeText(screen.getByPlaceholderText("Calle, número y ciudad"), "Av. Corrientes 1234, CABA");
+    await fireEvent.press(screen.getByRole("button", { name: "Marcar en el mapa" }));
+    await waitFor(() => expect(screen.getByText(/La búsqueda en el mapa todavía no está activada/)).toBeTruthy());
+    await fireEvent.press(screen.getByText("Guardar"));
+    await act(async () => {});
+    expect(PerfilVetRepo.sedes[1].direccion).toBe("Av. Corrientes 1234, CABA");
+    expect(PerfilVetRepo.sedes[1].latitud).toBeNull();
+  });
+
   it("no deja eliminar un lugar con turnos pendientes", async () => {
     fuente().turnosGuardados.push({ ...Escenario.turno("t9", "m1", new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10), "10:00:00"), sede_id: "sede-b" });
     await ingresarComo(Escenario.veterinarioEnDosLugares());

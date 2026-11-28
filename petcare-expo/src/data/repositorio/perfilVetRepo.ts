@@ -71,6 +71,8 @@ class PerfilVetRepoImpl {
       pausa_desde: sede.pausaDesde ? `${sede.pausaDesde}:00` : null,
       pausa_hasta: sede.pausaHasta ? `${sede.pausaHasta}:00` : null,
       servicios: sede.servicios,
+      latitud: sede.latitud,
+      longitud: sede.longitud,
     };
   }
 
@@ -113,6 +115,8 @@ class PerfilVetRepoImpl {
           pausa_desde: sede.pausaDesde ? `${sede.pausaDesde}:00` : null,
           pausa_hasta: sede.pausaHasta ? `${sede.pausaHasta}:00` : null,
           servicios: sede.servicios,
+          latitud: sede.latitud,
+          longitud: sede.longitud,
         });
       }
     });
@@ -270,6 +274,8 @@ class PerfilVetRepoImpl {
           pausaDesde: lugar.pausa_desde ? lugar.pausa_desde.slice(0, 5) : null,
           pausaHasta: lugar.pausa_hasta ? lugar.pausa_hasta.slice(0, 5) : null,
           servicios: lugar.servicios ?? null,
+          latitud: lugar.latitud ?? null,
+          longitud: lugar.longitud ?? null,
         }),
       );
     }

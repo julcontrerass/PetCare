@@ -30,6 +30,16 @@ export interface SedeDto {
   servicios?: string[] | null;
   /** La veterinaria a la que pertenece este lugar (null: consultorio propio sin veterinaria). */
   clinica_id?: string | null;
+  /** Dónde está en el mapa (las dos o ninguna); la marca el veterinario confirmando el pin. */
+  latitud?: number | null;
+  longitud?: number | null;
+}
+
+/** Una dirección que encontró Google (función ubicar-direccion). */
+export interface UbicacionEncontradaDto {
+  direccion: string;
+  latitud: number;
+  longitud: number;
 }
 
 /** Datos públicos de una veterinaria aprobada, para elegirla al sacar un turno (rpc veterinarias_para_turnos). */
@@ -143,6 +153,8 @@ export function normalizarSede(s: Partial<SedeDto> & { id: string; nombre: strin
     pausa_hasta: s.pausa_hasta ?? null,
     servicios: s.servicios ?? null,
     clinica_id: s.clinica_id ?? null,
+    latitud: s.latitud ?? null,
+    longitud: s.longitud ?? null,
   };
 }
 
@@ -188,6 +200,8 @@ export interface NuevaSedeDto {
   pausa_desde?: string | null;
   pausa_hasta?: string | null;
   servicios?: string[] | null;
+  latitud?: number | null;
+  longitud?: number | null;
 }
 
 /** La cuenta está activa y su rol de veterinario fue aprobado: puede atender y aparece en el catálogo. */

@@ -189,6 +189,51 @@ describe("NuevoEventoPantalla", () => {
     expect(screen.getByText("No hay veterinarios con ese nombre.")).toBeTruthy();
   });
 
+  it("ordenar por cercanía pide la ubicación y deja primero el lugar más cercano, con la distancia", async () => {
+    const Location = jest.requireMock("expo-location");
+    Location.requestForegroundPermissionsAsync.mockResolvedValueOnce({ granted: true });
+    // El dueño está en el Congreso
+    Location.getCurrentPositionAsync.mockResolvedValueOnce({ coords: { latitude: -34.6098, longitude: -58.3926 } });
+    const vera = Escenario.veterinario();
+    const sede = (id: string, nombre: string, clinica: string | null, latitud: number | null, longitud: number | null) => ({
+      id, veterinario_id: vera.id, nombre, direccion: null, dias_atencion: [1, 2, 3, 4, 5],
+      hora_apertura: "09:00:00", hora_cierre: "12:00:00", activa: true, created_at: "2026-01-01", clinica_id: clinica, latitud, longitud,
+    });
+    vera.veterinarios = { ...vera.veterinarios!, sedes: [
+      sede("s-alfa", "Alfa", "cli-a", -34.5450, -58.4500), // Belgrano, a casi 9 km
+      sede("s-obelisco", "Zeta", "cli-z", -34.6037, -58.3816), // el Obelisco, a poco más de 1 km
+    ] };
+    fuente.perfiles.push(Escenario.dueno(), vera);
+    fuente.mascotas.push(Escenario.mascota("m1", "Rex"));
+    fuente.agregarClinica("cli-a", "Alfa", [[vera.id, ["veterinario"]]]);
+    fuente.agregarClinica("cli-z", "Zeta", [[vera.id, ["veterinario"]]]);
+    await ingresarComoDueno();
+    await mostrar({ fecha: proximoLunes(), mascota: "Rex" });
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole("button", { name: "Chequeo médico integral" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+
+    const nombres = () => screen.getAllByRole("button").map((b) => b.props.accessibilityLabel).filter((n) => n === "Alfa" || n === "Zeta");
+    expect(nombres()).toEqual(["Alfa", "Zeta"]);
+    await fireEvent.press(screen.getByRole("button", { name: "Ordenar por cercanía" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Más cercanas primero" })).toBeTruthy());
+    expect(nombres()).toEqual(["Zeta", "Alfa"]);
+    expect(screen.getByText("a 1,2 km")).toBeTruthy();
+    expect(screen.getByText("a 8,9 km")).toBeTruthy();
+  });
+
+  it("sin permiso de ubicación sigue por nombre y lo avisa", async () => {
+    fuente.perfiles.push(Escenario.dueno(), Escenario.veterinario());
+    fuente.mascotas.push(Escenario.mascota("m1", "Rex"));
+    await ingresarComoDueno();
+    await mostrar({ fecha: proximoLunes(), mascota: "Rex" });
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole("button", { name: "Chequeo médico integral" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Ordenar por cercanía" }));
+    await waitFor(() => expect(screen.getByText("Sin permiso para usar tu ubicación: se ordenan por nombre.")).toBeTruthy());
+  });
+
   it("un horario ya reservado por otra persona sale tachado y no se puede elegir", async () => {
     await cargarEscenario();
     const lunes = proximoLunes();
