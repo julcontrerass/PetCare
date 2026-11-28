@@ -38,6 +38,19 @@ describe("rutas del dueño (parte B)", () => {
     expect(screen.getByText("Paso 2 de 3 · Veterinario, fecha y hora")).toBeTruthy();
   });
 
+  it("evento-nuevo vuelto a abrir arranca de cero, sin el turno que se sacó antes", async () => {
+    fijarRuta({ mascota: "Rex", vez: "1" });
+    const { rerender } = await render(<EventoNuevo />);
+    await fireEvent.press(screen.getByRole("button", { name: "Chequeo médico integral" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByText("Paso 2 de 3 · Veterinario, fecha y hora")).toBeTruthy();
+    // La solapa queda montada: se vuelve a abrir con otra "vez"
+    fijarRuta({ mascota: "Rex", vez: "2" });
+    await rerender(<EventoNuevo />);
+    expect(screen.queryByText("Paso 2 de 3 · Veterinario, fecha y hora")).toBeNull();
+    expect(screen.getByRole("button", { name: "Chequeo médico integral" }).props.accessibilityState?.selected).not.toBe(true);
+  });
+
   it("evento-nuevo con una fecha mal escrita arranca hoy", async () => {
     fijarRuta({ fecha: "no-es-una-fecha" });
     await render(<EventoNuevo />);

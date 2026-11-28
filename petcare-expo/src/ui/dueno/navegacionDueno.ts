@@ -26,7 +26,8 @@ export const NavDueno = {
   irACalendario() { router.navigate("/dueno/calendario"); },
   /** Asistente para agendar un evento; [mascota] deja elegida la mascota del primer paso. */
   irANuevoEvento(fecha?: LocalDate | null, mascota?: string | null) {
-    const params: Record<string, string> = {};
+    // "vez" distingue cada apertura: la solapa queda montada y sin él volvería a mostrar el turno anterior
+    const params: Record<string, string> = { vez: String(Date.now()) };
     if (fecha) params.fecha = fecha.toString();
     if (mascota) params.mascota = mascota;
     router.push({ pathname: "/dueno/evento-nuevo", params });

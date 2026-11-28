@@ -72,7 +72,7 @@ describe("BarraInferior", () => {
     EstadoDueno.diaSeleccionado = dia;
     await render(<BarraInferior ruta="index" />);
     await fireEvent.press(screen.getByLabelText("Agendar evento"));
-    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { fecha: dia.toString() } });
+    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { vez: expect.any(String), fecha: dia.toString() } });
   });
 
   it("en una ruta oculta no hay ninguna pestaña marcada", async () => {

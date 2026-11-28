@@ -47,7 +47,7 @@ describe("Inicio", () => {
     expect(screen.getByText("Sin actividad en los últimos 30 días")).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText("+ Agendar evento"));
-    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { fecha: hoy.toString() } });
+    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { vez: expect.any(String), fecha: hoy.toString() } });
   });
 
   it("el hero muestra el próximo evento y lleva a Recordatorios", async () => {
@@ -182,7 +182,7 @@ describe("Detalle de la mascota", () => {
     await fireEvent.press(screen.getByText("Ver carnet"));
     expect(enrutador.push).toHaveBeenCalledWith("/dueno/carnet");
     await fireEvent.press(screen.getByText("Agendar turno"));
-    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { fecha: hoy.toString(), mascota: "Rex" } });
+    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { vez: expect.any(String), fecha: hoy.toString(), mascota: "Rex" } });
   });
 
   it("editar valida el nombre y el microchip y guarda los cambios", async () => {
@@ -329,7 +329,7 @@ describe("Recordatorios", () => {
     await ingresarComoDueno();
     await render(<RecordatoriosPantalla />);
     await fireEvent.press(screen.getByLabelText("Agendar turno"));
-    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { fecha: hoy.toString() } });
+    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { vez: expect.any(String), fecha: hoy.toString() } });
   });
 
   it("Editar evento avisa si no hay turnos próximos", async () => {
@@ -372,7 +372,7 @@ describe("Calendario", () => {
     await fireEvent.press(screen.getByText("Hoy"));
     expect(EstadoDueno.mesCalendario.equals(YearMonth.now())).toBe(true);
     await fireEvent.press(screen.getByText("+ Agendar turno"));
-    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { fecha: hoy.toString() } });
+    expect(enrutador.push).toHaveBeenCalledWith({ pathname: "/dueno/evento-nuevo", params: { vez: expect.any(String), fecha: hoy.toString() } });
   });
 
   it("tocar un turno abre su ficha con editar y cancelar", async () => {
