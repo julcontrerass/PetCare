@@ -163,6 +163,8 @@ export interface SedeVet {
   readonly pausaHasta: string | null;
   /** Lo que ofrece en este lugar (servicios y especialidades); null = todo lo que ofrece. */
   readonly servicios: string[] | null;
+  /** La veterinaria a la que pertenece (null: consultorio propio). */
+  readonly clinicaId: string | null;
 }
 
 export function crearSede(s: Partial<SedeVet> & { id: string; nombre: string }): SedeVet {
@@ -176,6 +178,7 @@ export function crearSede(s: Partial<SedeVet> & { id: string; nombre: string }):
     pausaDesde: s.pausaDesde ?? null,
     pausaHasta: s.pausaHasta ?? null,
     servicios: s.servicios ?? null,
+    clinicaId: s.clinicaId ?? null,
   };
 }
 

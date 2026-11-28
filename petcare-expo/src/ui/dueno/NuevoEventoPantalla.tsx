@@ -15,14 +15,13 @@ import { CatalogoMedico } from "../../data/catalogoMedico";
 import type { HoraOcupadaDto } from "../../data/remoto/dtos";
 import { DuenoRepo, type EstudioAdjunto } from "../../data/repositorio/duenoRepo";
 import {
-  textoHorarioSede, textoLugarSede, type EventoMascota, type SedeVet, type VeterinarioAcceso,
+  textoLugarSede, type EventoMascota, type SedeVet, type VeterinarioAcceso,
 } from "../../model/modelos";
 import { TiposMascota } from "../../model/tiposMascota";
 import { Errores } from "../../util/errores";
 import { Fechas } from "../../util/fechas";
 import { LocalDate, YearMonth } from "../../util/tiempo";
 import { ArchivosUi } from "../common/ArchivosUi";
-import { Avatar } from "../common/Avatar";
 import { Avisos } from "../common/Avisos";
 import { Boton } from "../common/Boton";
 import { Campo } from "../common/Campo";
@@ -42,6 +41,8 @@ import { useSesionRequerida } from "../common/useSesionRequerida";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
 import { EstadoDueno } from "./estadoDueno";
 import { NavDueno } from "./navegacionDueno";
+import { ElegirDondeTurno } from "./ElegirDondeTurno";
+import { Servicios } from "../../data/servicios";
 
 const SUBTITULOS_PASO = [
   "Paso 1 de 3 · Tipo de evento y mascota",
@@ -52,13 +53,6 @@ const SUBTITULOS_PASO = [
 const ETIQUETAS_PASO = ["Tipo", "Detalles", "Resumen"];
 
 
-function textoEstadoVeterinario(estado: VeterinarioAcceso["estado"]): string {
-  switch (estado) {
-    case "ACTIVO": return "Con acceso";
-    case "INACTIVO": return "Sin acceso · se restablece al agendar";
-    default: return "Tendrá acceso al agendar";
-  }
-}
 
 export interface NuevoEventoPantallaProps {
   /** Día con el que arranca el asistente; si ya pasó (o no se da) arranca hoy. */
@@ -180,6 +174,11 @@ export default function NuevoEventoPantalla({ fecha: fechaPedida, mascota: masco
   // Lo que necesita una respuesta tardía del servidor para saber si todavía sirve
   const vivo = useRef({ fecha, veterinario, hora, paso });
   vivo.current = { fecha, veterinario, hora, paso };
+
+  // Las veterinarias (para elegir por veterinaria); sin ellas igual se elige por veterinario
+  useEffect(() => {
+    void DuenoRepo.cargarVeterinarias().then(() => Servicios.avisarCambio());
+  }, []);
 
   const mascotasActivas = DuenoRepo.mascotasActivas;
   // Si la mascota elegida ya no está activa se descarta (dibujarMascotas del Kotlin)
@@ -452,54 +451,16 @@ export default function NuevoEventoPantalla({ fecha: fechaPedida, mascota: masco
           <Texto variante="cuerpo" tamano={13.5} color={Colores.tealDark}>{textoTurnoActual}</Texto>
         </View>
       ) : null}
-      <Seccion titulo="Veterinario" />
-      <View style={{ marginTop: 10 }}>
-        {elegibles.length === 0 ? (
-          <View style={estilos.cajaSinVet}><Texto variante="subtitulo" tamano={14}>{textoSinVeterinarios}</Texto></View>
-        ) : (
-          elegibles.map((v) => {
-            const seleccionado = v.nombre === veterinario;
-            return (
-              <Tarjeta
-                key={v.nombre} onPress={() => elegirVeterinario(v)} seleccionada={seleccionado} relleno={14}
-                estilo={{ marginBottom: 10 }} accessibilityLabel={v.nombre}
-              >
-                <View style={estilos.fila}>
-                  <Avatar nombre={v.nombre} fotoPath={v.fotoPath} tamano={44} />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Texto variante="cuerpo" peso="bold">{v.nombre}</Texto>
-                    <Texto variante="chico">
-                      {`${v.matricula} · ${textoEstadoVeterinario(v.estado)}\nTurno de ${CatalogoMedico.textoDuracion(v.duracionDe(categoria))}`}
-                    </Texto>
-                  </View>
-                  <Icono nombre={seleccionado ? "checkCirculo" : "chevronDerecha"} tamano={24} color={seleccionado ? Colores.primaryTeal : Colores.textGray} />
-                </View>
-              </Tarjeta>
-            );
-          })
-        )}
-        {elegidoConVarias && elegidoConVarias.sedes.length > 1 && lugaresDelServicio.length === 1 ? (
-          <Texto variante="chico" tamano={13} style={{ marginTop: 12 }}>
-            {`${elegidoConVarias.nombre} atiende ${categoria ?? "este servicio"} en ${textoLugarSede(lugaresDelServicio[0])}`}
-          </Texto>
-        ) : null}
-        {elegidoConVarias && lugaresDelServicio.length > 1 ? (
-          <View>
-            <Texto variante="cuerpo" peso="bold" style={{ marginTop: 16, marginBottom: 4 }}>
-              {`¿Dónde querés atenderte con ${elegidoConVarias.nombre}?`}
-            </Texto>
-            {lugaresDelServicio.map((s) => (
-              <Tarjeta
-                key={s.id} onPress={() => elegirSede(s)} seleccionada={sedeElegida(elegidoConVarias)?.id === s.id}
-                relleno={14} estilo={{ marginTop: 8 }} accessibilityLabel={s.nombre}
-              >
-                <Texto variante="cuerpo" peso="bold">{s.nombre}</Texto>
-                <Texto variante="chico">{[s.direccion, textoHorarioSede(s)].filter((x) => x.trim() !== "").join("\n")}</Texto>
-              </Tarjeta>
-            ))}
-          </View>
-        ) : null}
-      </View>
+      <Seccion titulo="¿Dónde y con quién?" />
+      {elegibles.length === 0 ? (
+        <View style={[estilos.cajaSinVet, { marginTop: 10 }]}><Texto variante="subtitulo" tamano={14}>{textoSinVeterinarios}</Texto></View>
+      ) : (
+        <ElegirDondeTurno
+          categoria={categoria} tipoMascota={tipoDeLaMascota} elegibles={elegibles} veterinario={veterinario} sedeId={sedeId}
+          lugaresDelElegido={lugaresDelServicio} sedeDelElegido={sedeElegida(elegidoConVarias ?? null)}
+          alElegirVeterinario={elegirVeterinario} alElegirSede={elegirSede}
+        />
+      )}
 
       <Seccion titulo="Fecha" estilo={{ marginTop: 22 }} />
       <CampoElegir icono="calendario" texto={`${Fechas.diaSemana(fecha)} ${Fechas.larga(fecha)}`} etiqueta="Elegir la fecha" alTocar={() => setSelectorFecha(true)} />

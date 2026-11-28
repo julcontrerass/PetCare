@@ -6,7 +6,7 @@ import type {
   NuevaMascotaDto, NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto,
   NuevoRecordatorioDto, NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto,
   RegistroSaludDto, RutaDto, SedeDto, SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto, VeterinarioDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
   EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "../../src/data/remoto/dtos";
 import { lugaresDe, normalizarPerfil, normalizarVeterinario } from "../../src/data/remoto/dtos";
@@ -230,6 +230,12 @@ export class FuenteEnMemoria extends FuenteBase {
         }),
       );
     }
+  }
+
+  /** Como veterinarias_para_turnos: las aprobadas, con sus datos públicos. */
+  override async veterinariasParaTurnos(): Promise<VeterinariaParaTurnoDto[]> {
+    return this.clinicas.filter((c) => c.revision === "aprobada")
+      .map((c) => ({ id: c.id, nombre: c.nombre, direccion: c.direccion, telefono: c.telefono, logo_path: c.logo_path ?? null }));
   }
 
   // ---------- Stock y ventas (como stock_y_ventas.sql) ----------

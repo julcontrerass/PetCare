@@ -9,7 +9,7 @@ import type {
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
   SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "./dtos";
 import { normalizarPerfil } from "./dtos";
 import type { ItemCatalogo } from "../catalogoMedico";
@@ -281,6 +281,10 @@ export class SupabaseFuente implements FuenteDatos {
 
   async eliminarBloqueo(id: string): Promise<void> {
     vacio(await this.cliente.rpc("eliminar_bloqueo", { p_id: id }));
+  }
+
+  async veterinariasParaTurnos(): Promise<VeterinariaParaTurnoDto[]> {
+    return ok(await this.cliente.rpc("veterinarias_para_turnos")) as VeterinariaParaTurnoDto[];
   }
 
   async productos(clinicaId: string): Promise<ProductoDto[]> {

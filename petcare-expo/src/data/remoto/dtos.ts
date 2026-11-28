@@ -28,6 +28,17 @@ export interface SedeDto {
   pausa_hasta?: string | null;
   /** Lo que ofrece en este lugar; null = todo lo que ofrece. */
   servicios?: string[] | null;
+  /** La veterinaria a la que pertenece este lugar (null: consultorio propio sin veterinaria). */
+  clinica_id?: string | null;
+}
+
+/** Datos públicos de una veterinaria aprobada, para elegirla al sacar un turno (rpc veterinarias_para_turnos). */
+export interface VeterinariaParaTurnoDto {
+  id: string;
+  nombre: string;
+  direccion?: string | null;
+  telefono?: string | null;
+  logo_path?: string | null;
 }
 
 /** Un momento en que el veterinario no atiende (tabla bloqueos_agenda). Horas locales: "2026-11-30T08:00:00". */
@@ -131,6 +142,7 @@ export function normalizarSede(s: Partial<SedeDto> & { id: string; nombre: strin
     pausa_desde: s.pausa_desde ?? null,
     pausa_hasta: s.pausa_hasta ?? null,
     servicios: s.servicios ?? null,
+    clinica_id: s.clinica_id ?? null,
   };
 }
 

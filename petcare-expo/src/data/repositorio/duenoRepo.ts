@@ -4,7 +4,7 @@ import { AvisosDelSistema } from "../avisos/avisosDelSistema";
 import { Recordatorios } from "../avisos/recordatorios";
 import {
   AccesoDto, atiendeComoVeterinario, DuenoMascotaDto, HoraOcupadaDto, InvitacionCoduenoDto, Json, lugaresDe, MascotaDto,
-  NotificacionDto, PerfilDto, PrescripcionDto, RegistroSaludDto, TomaDto, TurnoDto,
+  NotificacionDto, PerfilDto, PrescripcionDto, RegistroSaludDto, TomaDto, TurnoDto, VeterinariaParaTurnoDto,
 } from "../remoto/dtos";
 import {
   claveDeToma, cumplimiento, estadoTratamiento, inicioDeTomas, momentosDeTomas, tienePlan, tomasDelDia as tomasDeLaReceta,
@@ -64,6 +64,18 @@ export interface Tratamiento {
 }
 
 /** Una toma de medicación del día, lista para tildar. */
+/** Un lugar donde sacar un turno: una veterinaria (o un consultorio propio) con quiénes atienden ese servicio ahí. */
+export interface LugarDeTurno {
+  /** id de la veterinaria, o "sede:<id>" para un consultorio propio. */
+  clave: string;
+  nombre: string;
+  direccion: string;
+  telefono: string | null;
+  logoPath: string | null;
+  esVeterinaria: boolean;
+  atienden: { vet: VeterinarioAcceso; sede: SedeVet }[];
+}
+
 export interface TomaDelDia {
   /** Hora programada como la guarda la base ("2026-11-24T08:00:00"). */
   clave: string;
@@ -528,6 +540,7 @@ class DuenoRepoImpl {
       pausaDesde: it.pausa_desde ? it.pausa_desde.slice(0, 5) : null,
       pausaHasta: it.pausa_hasta ? it.pausa_hasta.slice(0, 5) : null,
       servicios: it.servicios ?? null,
+      clinicaId: it.clinica_id ?? null,
     }));
     const principal = sedes[0] ?? null;
     // A los dueños (y a la recepción) solo se les ofrecen los servicios y las especialidades con el título aprobado
@@ -993,6 +1006,38 @@ class DuenoRepoImpl {
     }
     if (tipoMascota != null) lista = lista.filter((vet) => vet.atiende(tipoMascota));
     return lista;
+  }
+
+  /** Las veterinarias aprobadas (datos públicos), para elegir dónde sacar el turno. */
+  veterinarias: VeterinariaParaTurnoDto[] = [];
+
+  async cargarVeterinarias(): Promise<void> {
+    try {
+      this.veterinarias = await Servicios.fuente.veterinariasParaTurnos();
+    } catch {
+      // sin la lista, igual se puede elegir por veterinario
+    }
+  }
+
+  /**
+   * Dónde se puede sacar el turno de ese servicio para ese tipo de mascota: cada veterinaria con sus veterinarios que
+   * lo atienden ahí (y el lugar), y cada consultorio propio como un lugar más. Por nombre.
+   */
+  lugaresParaTurno(servicio: string | null, tipoMascota: string | null = null): LugarDeTurno[] {
+    const grupos = new Map<string, LugarDeTurno>();
+    for (const vet of this.veterinariosPara(servicio, tipoMascota)) {
+      for (const sede of this.lugaresPara(vet, servicio)) {
+        const clinica = sede.clinicaId ? this.veterinarias.find((c) => c.id === sede.clinicaId) ?? null : null;
+        const clave = sede.clinicaId ?? `sede:${sede.id}`;
+        const grupo: LugarDeTurno = grupos.get(clave) ?? {
+          clave, nombre: clinica?.nombre ?? sede.nombre, direccion: clinica?.direccion ?? sede.direccion ?? "",
+          telefono: clinica?.telefono ?? null, logoPath: clinica?.logo_path ?? null, esVeterinaria: !!clinica, atienden: [],
+        };
+        if (!grupo.atienden.some((a) => a.vet.id === vet.id)) grupo.atienden.push({ vet, sede });
+        grupos.set(clave, grupo);
+      }
+    }
+    return [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
   }
 
   /** Los lugares del veterinario donde se atiende ese servicio (sin lugares propios, el de siempre). */

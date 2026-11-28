@@ -130,6 +130,65 @@ describe("NuevoEventoPantalla", () => {
     expect(screen.getByText("Evento guardado")).toBeTruthy();
   });
 
+  it("se elige la veterinaria y adentro el veterinario, que ya fija el lugar; también se busca y se elige por veterinario", async () => {
+    // Dr. Vera atiende en la veterinaria Panda y en su consultorio
+    const vera = Escenario.veterinario();
+    const sede = (id: string, nombre: string, clinica: string | null) => ({
+      id, veterinario_id: vera.id, nombre, direccion: "Av. Siempre Viva 742", dias_atencion: [1, 2, 3, 4, 5],
+      hora_apertura: "09:00:00", hora_cierre: "12:00:00", activa: true, created_at: "2026-01-01", clinica_id: clinica,
+    });
+    vera.veterinarios = { ...vera.veterinarios!, sedes: [sede("s-panda", "Panda", "cli-1"), sede("s-casa", "Consultorio Vera", null)] };
+    fuente.perfiles.push(Escenario.dueno(), vera);
+    fuente.mascotas.push(Escenario.mascota("m1", "Rex"));
+    fuente.accesosGuardados.push(accesoDto("a1", "m1", Escenario.VET_ID, "activo", "dueno"));
+    fuente.agregarClinica("cli-1", "Panda", [[vera.id, ["veterinario"]]]);
+    await ingresarComoDueno();
+    const lunes = proximoLunes();
+    await mostrar({ fecha: lunes, mascota: "Rex" });
+    await act(async () => {});
+
+    await fireEvent.press(screen.getByRole("button", { name: "Chequeo médico integral" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+
+    // Arranca por veterinaria: la veterinaria y el consultorio, cada uno con cuántos atienden el servicio
+    expect(screen.getByRole("tab", { name: "Por veterinaria" }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getAllByText("1 veterinario atiende Chequeo médico integral")).toHaveLength(2);
+    await fireEvent.changeText(screen.getByPlaceholderText("Buscar veterinaria, dirección o veterinario…"), "panda");
+    expect(screen.queryByRole("button", { name: "Consultorio Vera" })).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Panda" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Dr. Vera" }));
+    expect(screen.getByText("Con Dr. Vera")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/Este turno dura/)).toBeTruthy());
+    await fireEvent.press(screen.getByRole("button", { name: "Elegir el horario" }));
+    await fireEvent.press(screen.getByRole("button", { name: "10:00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Guardar Evento" }));
+    await waitFor(() => expect(fuente.llamadas).toContain(`crearTurno:${lunes} 10:00:00`));
+    expect(fuente.turnosGuardados.at(-1)?.sede_id).toBe("s-panda");
+  });
+
+  it("por veterinario se busca por nombre", async () => {
+    const vera = Escenario.veterinario();
+    vera.veterinarios = { ...vera.veterinarios!, sedes: [{
+      id: "s-panda", veterinario_id: vera.id, nombre: "Panda", direccion: null, dias_atencion: [1, 2, 3, 4, 5],
+      hora_apertura: "09:00:00", hora_cierre: "12:00:00", activa: true, created_at: "2026-01-01", clinica_id: "cli-1",
+    }] };
+    fuente.perfiles.push(Escenario.dueno(), vera);
+    fuente.mascotas.push(Escenario.mascota("m1", "Rex"));
+    fuente.agregarClinica("cli-1", "Panda", [[vera.id, ["veterinario"]]]);
+    await ingresarComoDueno();
+    await mostrar({ fecha: proximoLunes(), mascota: "Rex" });
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole("button", { name: "Chequeo médico integral" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+
+    await fireEvent.press(screen.getByRole("tab", { name: "Por veterinario" }));
+    expect(screen.getByRole("button", { name: "Dr. Vera" })).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText("Buscar veterinario…"), "zzz");
+    expect(screen.getByText("No hay veterinarios con ese nombre.")).toBeTruthy();
+  });
+
   it("un horario ya reservado por otra persona sale tachado y no se puede elegir", async () => {
     await cargarEscenario();
     const lunes = proximoLunes();
