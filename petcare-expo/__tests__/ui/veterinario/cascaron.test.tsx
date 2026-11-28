@@ -18,7 +18,7 @@ afterEach(() => limpiarServicios());
 describe("BarraVet", () => {
   it("tiene las cuatro solapas y marca la elegida", async () => {
     await render(<BarraVet seleccionada="agenda" alElegir={() => {}} alAgregar={() => {}} />);
-    for (const t of ["Inicio", "Pacientes", "Agenda", "Perfil"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ["Inicio", "Pacientes", "Agenda", "Más"]) expect(screen.getByText(t)).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Agenda" }).props.accessibilityState.selected).toBe(true);
     expect(screen.getByRole("tab", { name: "Inicio" }).props.accessibilityState.selected).toBe(false);
   });
@@ -28,6 +28,18 @@ describe("BarraVet", () => {
     await render(<BarraVet seleccionada="inicio" alElegir={alElegir} alAgregar={() => {}} />);
     await fireEvent.press(screen.getByRole("tab", { name: "Pacientes" }));
     expect(alElegir).toHaveBeenCalledWith("pacientes");
+  });
+
+  it("\"Más\" abre el panel con el perfil, las demás secciones y cerrar sesión", async () => {
+    await render(<BarraVet seleccionada="inicio" alElegir={() => {}} alAgregar={() => {}} />);
+    await fireEvent.press(screen.getByRole("tab", { name: "Más" }));
+    for (const t of ["Mi perfil", "Notificaciones", "Solicitudes de acceso", "Vacunas a recordar", "Mis veterinarias y equipo", "Cerrar sesión"]) {
+      expect(screen.getByRole("menuitem", { name: t })).toBeTruthy();
+    }
+    expect(screen.getByRole("tab", { name: "Más" }).props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByRole("menuitem", { name: "Mi perfil" }));
+    expect(enrutador.navigate).toHaveBeenCalledWith("/vet/perfil");
+    expect(screen.queryByRole("menuitem", { name: "Mi perfil" })).toBeNull();
   });
 
   it("el botón central abre AgregarConsulta", async () => {

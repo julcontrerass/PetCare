@@ -1,10 +1,18 @@
 /*
  * Migrado de ui/veterinario/VetBottomNav.kt + view_vet_bottom_nav.xml + menu/bottom_nav_menu_vet.xml: barra inferior
- * blanca con esquinas superiores de 22dp, cuatro solapas (Inicio, Pacientes, Agenda, Perfil) y, al centro, el botón
+ * blanca con esquinas superiores de 22dp, cuatro solapas (Inicio, Pacientes, Agenda y Más, que abre el panel con el
+ * perfil, las notificaciones, las solicitudes, las ventas y el cambio de modo) y, al centro, el botón
  * "+" (Agregar consulta) que sobresale. En Android la barra se repetía en las pantallas de detalle; acá solo vive en
  * las pestañas y las pantallas de detalle se apilan encima.
  */
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { NotificacionesVet } from "../../data/repositorio/notificacionesVet";
+import { Sesion } from "../../data/sesion";
+import { ModoDeUso } from "../common/ModoDeUso";
+import { PanelMas, type OpcionMas } from "../common/PanelMas";
+import { VeterinariasHoja } from "../common/VeterinariasHoja";
+import { EstadoCascaron } from "./estadoCascaronVet";
 import { Colores, sombra } from "../common/tema";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { useMargenes } from "../common/Margenes";
@@ -20,7 +28,7 @@ const SOLAPAS: { seccion: SeccionVet; titulo: string; icono: NombreIcono }[] = [
   { seccion: "inicio", titulo: "Inicio", icono: "inicio" },
   { seccion: "pacientes", titulo: "Pacientes", icono: "perro" },
   { seccion: "agenda", titulo: "Agenda", icono: "calendario" },
-  { seccion: "perfil", titulo: "Perfil", icono: "masOpciones" },
+  { seccion: "perfil", titulo: "Más", icono: "masOpciones" },
 ];
 
 function Solapa({ titulo, icono, activa, alTocar }: { titulo: string; icono: NombreIcono; activa: boolean; alTocar: () => void }) {
@@ -48,12 +56,33 @@ export interface BarraVetProps {
   alAgregar: () => void;
 }
 
+/** Las opciones del panel "Más" del veterinario. */
+function opcionesVet(abrirEquipo: () => void): OpcionMas[] {
+  const sinLeer = NotificacionesVet.sinLeer;
+  const lista: OpcionMas[] = [
+    { clave: "perfil", texto: "Mi perfil", icono: "persona", detalle: "Datos, lugares de atención y especialidades", accion: () => NavVet.irAPerfil() },
+    { clave: "notificaciones", texto: "Notificaciones", icono: "notificacion", detalle: sinLeer > 0 ? `${sinLeer} sin leer` : undefined, punto: sinLeer > 0, accion: () => EstadoCascaron.abrirAvisos() },
+    { clave: "solicitudes", texto: "Solicitudes de acceso", icono: "llave", accion: () => NavVet.solicitudes() },
+    { clave: "vacunas", texto: "Vacunas a recordar", icono: "vacuna", accion: () => NavVet.vacunasPendientes() },
+  ];
+  if (ComercioRepo.veterinarias.length > 0) lista.push({ clave: "ventas", texto: "Ventas", icono: "grafico", accion: () => NavVet.irAVentas() });
+  lista.push({ clave: "equipo", texto: "Mis veterinarias y equipo", icono: "sede", accion: abrirEquipo });
+  if (Sesion.rolesDisponibles.includes("RECEPCIONISTA")) lista.push({ clave: "modo-recepcion", texto: "Pasar al modo veterinaria", icono: "personas", accion: () => void ModoDeUso.cambiar("RECEPCIONISTA") });
+  if (Sesion.rolesDisponibles.includes("DUENO")) lista.push({ clave: "modo-dueno", texto: "Pasar al modo dueño", icono: "perro", accion: () => void ModoDeUso.cambiar("DUENO") });
+  return lista;
+}
+
 export function BarraVet({ seleccionada, alElegir, alAgregar }: BarraVetProps) {
   const margenes = useMargenes();
   const foco = useFoco();
+  const [mas, setMas] = useState(false);
+  const [equipo, setEquipo] = useState(false);
   const [a, b, c, d] = SOLAPAS;
   const solapa = (s: (typeof SOLAPAS)[number]) => (
-    <Solapa key={s.seccion} titulo={s.titulo} icono={s.icono} activa={s.seccion === seleccionada} alTocar={() => alElegir(s.seccion)} />
+    <Solapa
+      key={s.seccion} titulo={s.titulo} icono={s.icono} activa={mas ? s.seccion === "perfil" : s.seccion === seleccionada}
+      alTocar={() => (s.seccion === "perfil" ? setMas((x) => !x) : (setMas(false), alElegir(s.seccion)))}
+    />
   );
   return (
     <View style={estilos.fuera}>
@@ -75,6 +104,8 @@ export function BarraVet({ seleccionada, alElegir, alAgregar }: BarraVetProps) {
           <Icono nombre="mas" tamano={26} color={Colores.white} />
         </Pressable>
       </View>
+      <PanelMas visible={mas} opciones={opcionesVet(() => setEquipo(true))} alCerrarSesion={() => NavVet.cerrarSesion()} alCerrar={() => setMas(false)} />
+      {equipo ? <VeterinariasHoja alCerrar={() => setEquipo(false)} /> : null}
     </View>
   );
 }
@@ -103,7 +134,7 @@ export function MenuLateralVet({ ruta }: { ruta: string }) {
       principal={{ texto: "Agregar consulta", icono: "mas", alTocar: () => NavVet.agregarConsulta() }}
       secciones={SOLAPAS.map((s) => ({
         clave: s.seccion,
-        texto: s.titulo,
+        texto: s.seccion === "perfil" ? "Perfil" : s.titulo,
         icono: s.seccion === "perfil" ? "persona" : s.icono,
         activo: actual === s.seccion,
         alTocar: ir[s.seccion],

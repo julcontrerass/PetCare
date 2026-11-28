@@ -55,7 +55,7 @@ export function HoyRecepcion() {
   }, [puedeVender]));
   const paraRevisar = ComercioRepo.puedeVerStock(ComercioRepo.clinica) ? ComercioRepo.conAlertas.length : 0;
   const accesoVentas = puedeVender && !escritorio ? (
-    <Tarjeta relleno={12} onPress={() => NavRecepcion.irAVentas()} estilo={{ marginTop: 8 }} accessibilityLabel="Ventas y stock">
+    <Tarjeta relleno={12} onPress={() => NavRecepcion.irAVentas()} estilo={{ marginTop: 8, marginBottom: 14 }} accessibilityLabel="Ventas y stock">
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Icono nombre="grafico" tamano={22} color={Colores.primaryTeal} />
         <View style={{ flex: 1, marginLeft: 12 }}>

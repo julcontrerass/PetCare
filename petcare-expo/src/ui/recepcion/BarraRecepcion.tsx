@@ -3,7 +3,12 @@
  * redondeadas, cuatro solapas (Hoy, Agenda, Pacientes, Perfil) y al centro el botón "+" que saca un turno nuevo.
  * En escritorio las mismas solapas van en el menú lateral.
  */
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { Sesion } from "../../data/sesion";
+import { ModoDeUso } from "../common/ModoDeUso";
+import { PanelMas, type OpcionMas } from "../common/PanelMas";
+import { VeterinariasHoja } from "../common/VeterinariasHoja";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { useMargenes } from "../common/Margenes";
 import { MarcaVeterinaria } from "../common/LogoVeterinaria";
@@ -28,7 +33,7 @@ const SOLAPAS: { seccion: SeccionRecepcion; titulo: string; icono: NombreIcono }
   { seccion: "hoy", titulo: "Hoy", icono: "reloj" },
   { seccion: "agenda", titulo: "Agenda", icono: "calendario" },
   { seccion: "pacientes", titulo: "Pacientes", icono: "perro" },
-  { seccion: "perfil", titulo: "Perfil", icono: "masOpciones" },
+  { seccion: "perfil", titulo: "Más", icono: "masOpciones" },
 ];
 
 function Solapa({ titulo, icono, activa, alTocar }: { titulo: string; icono: NombreIcono; activa: boolean; alTocar: () => void }) {
@@ -45,12 +50,31 @@ function Solapa({ titulo, icono, activa, alTocar }: { titulo: string; icono: Nom
   );
 }
 
+/** Las opciones del panel "Más" de la recepción (y de la titularidad o administración de la veterinaria). */
+function opcionesRecepcion(abrirEquipo: () => void): OpcionMas[] {
+  const lista: OpcionMas[] = [
+    { clave: "perfil", texto: "Mi perfil", icono: "persona", detalle: "Tus datos y tu cuenta", accion: () => NavRecepcion.irAPerfil() },
+  ];
+  if (ComercioRepo.veterinarias.length > 0) {
+    lista.push({ clave: "ventas", texto: "Ventas y stock", icono: "grafico", detalle: "Vender, productos y stock", accion: () => NavRecepcion.irAVentas() });
+  }
+  lista.push({ clave: "equipo", texto: "Mis veterinarias y equipo", icono: "sede", accion: abrirEquipo });
+  if (Sesion.rolesDisponibles.includes("VETERINARIO")) lista.push({ clave: "modo-vet", texto: "Pasar al modo veterinario", icono: "veterinario", accion: () => void ModoDeUso.cambiar("VETERINARIO") });
+  if (Sesion.rolesDisponibles.includes("DUENO")) lista.push({ clave: "modo-dueno", texto: "Pasar al modo dueño", icono: "perro", accion: () => void ModoDeUso.cambiar("DUENO") });
+  return lista;
+}
+
 export function BarraRecepcion({ seleccionada, alElegir }: { seleccionada: SeccionRecepcion; alElegir: (s: SeccionRecepcion) => void }) {
   const margenes = useMargenes();
   const foco = useFoco();
+  const [mas, setMas] = useState(false);
+  const [equipo, setEquipo] = useState(false);
   const [a, b, c, d] = SOLAPAS;
   const solapa = (s: (typeof SOLAPAS)[number]) => (
-    <Solapa key={s.seccion} titulo={s.titulo} icono={s.icono} activa={s.seccion === seleccionada} alTocar={() => alElegir(s.seccion)} />
+    <Solapa
+      key={s.seccion} titulo={s.titulo} icono={s.icono} activa={mas ? s.seccion === "perfil" : s.seccion === seleccionada}
+      alTocar={() => (s.seccion === "perfil" ? setMas((x) => !x) : (setMas(false), alElegir(s.seccion)))}
+    />
   );
   return (
     <View style={estilos.fuera}>
@@ -69,6 +93,8 @@ export function BarraRecepcion({ seleccionada, alElegir }: { seleccionada: Secci
           <Icono nombre="mas" tamano={26} color={Colores.white} />
         </Pressable>
       </View>
+      <PanelMas visible={mas} opciones={opcionesRecepcion(() => setEquipo(true))} alCerrarSesion={() => NavRecepcion.cerrarSesion()} alCerrar={() => setMas(false)} />
+      {equipo ? <VeterinariasHoja alCerrar={() => setEquipo(false)} /> : null}
     </View>
   );
 }
@@ -96,7 +122,7 @@ export function MenuLateralRecepcion({ ruta }: { ruta: string }) {
       marca={<MarcaVeterinaria />}
       principal={{ texto: "Nuevo turno", icono: "mas", alTocar: () => NavRecepcion.nuevoTurno() }}
       secciones={SOLAPAS.map((s) => ({
-        clave: s.seccion, texto: s.titulo, icono: s.seccion === "perfil" ? "persona" : s.icono,
+        clave: s.seccion, texto: s.seccion === "perfil" ? "Perfil" : s.titulo, icono: s.seccion === "perfil" ? "persona" : s.icono,
         activo: actual === s.seccion, alTocar: ir[s.seccion],
       }))}
       otras={ComercioRepo.veterinarias.length > 0
