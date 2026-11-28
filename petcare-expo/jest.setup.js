@@ -44,3 +44,9 @@ jest.mock("expo-router", () => {
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
+
+// expo-camera es nativo: en las pruebas la cámara no se abre (el lector de códigos se prueba escribiendo el código)
+jest.mock("expo-camera", () => ({
+  CameraView: () => null,
+  useCameraPermissions: () => [{ granted: false, canAskAgain: true }, jest.fn(async () => ({ granted: false })), jest.fn()],
+}));

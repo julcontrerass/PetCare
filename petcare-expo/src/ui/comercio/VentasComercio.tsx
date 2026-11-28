@@ -22,6 +22,7 @@ import { Tarjeta } from "../common/Tarjeta";
 import { Texto } from "../common/Texto";
 import { Colores } from "../common/tema";
 import { useDatos } from "../common/useDatos";
+import { Comprobante } from "./PiezasComercio";
 
 type Periodo = "hoy" | "ayer" | "semana" | "mes";
 const PERIODOS: { valor: Periodo; texto: string }[] = [
@@ -129,7 +130,10 @@ export function VentasComercio({ gestiona }: { gestiona: boolean }) {
           {abierta.anulada ? (
             <Texto variante="chico" tamano={13} color={Colores.dangerRed}>{`Anulada${abierta.motivoAnulacion ? `: ${abierta.motivoAnulacion}` : ""}`}</Texto>
           ) : null}
-          <View style={estilos.comprobante}><Texto tamano={13} selectable>{comprobante(abierta)}</Texto></View>
+          <Comprobante
+            veterinaria={clinica?.nombre ?? ""} numero={abierta.numero} fecha={abierta.fecha.toLocaleString("es-AR")} vendedor={abierta.vendedor}
+            cliente={abierta.cliente} medioPago={abierta.medioPago} items={abierta.items} total={abierta.total} anulada={abierta.anulada}
+          />
           <Boton titulo="Compartir comprobante" icono="compartir" variante="secundario" alto={46} estilo={{ marginTop: 12 }}
             onPress={() => void Contacto.abrir(Contacto.compartirTexto(comprobante(abierta)), "No se pudo compartir")} />
           {gestiona && !abierta.anulada ? (
@@ -159,5 +163,4 @@ export function VentasComercio({ gestiona }: { gestiona: boolean }) {
 const estilos = StyleSheet.create({
   medios: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 2, marginTop: 6 },
   fila: { flexDirection: "row", alignItems: "center", gap: 8 },
-  comprobante: { marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: Colores.lightGray },
 });

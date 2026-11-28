@@ -35,6 +35,10 @@ export interface Producto {
   stockMinimo: number;
   vencimiento: LocalDate | null;
   activo: boolean;
+  /** Ruta de la foto en el bucket `fotos`. */
+  fotoPath: string | null;
+  /** Lo vendido en los últimos 30 días. */
+  vendidos30d: number;
 }
 
 /** "$ 12.345" o "$ 12.345,50" (pesos argentinos, sin depender de Intl). */

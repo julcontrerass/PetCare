@@ -7,7 +7,9 @@
  */
 import { alertas, type CategoriaProducto, type Producto, type RenglonVenta, type UnidadProducto, itemsParaLaBase } from "../../model/comercio";
 import { LocalDate } from "../../util/tiempo";
-import type { ClinicaDto, MovimientoStockDto, ProductoDto, VentaDto, VentaRegistradaDto } from "../remoto/dtos";
+import type { ClinicaDto, MovimientoStockDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto } from "../remoto/dtos";
+import { CuentaActual } from "../cuentaActual";
+import { borrarArchivoLocal, Imagenes } from "../imagenes";
 import { Servicios } from "../servicios";
 import { ClinicasRepo } from "./clinicasRepo";
 
@@ -18,7 +20,28 @@ export function productoDeDto(d: ProductoDto): Producto {
     id: d.id, nombre: d.nombre, categoria: d.categoria as CategoriaProducto, codigo: d.codigo ?? null,
     unidad: d.unidad as UnidadProducto, precio: num(d.precio), costo: d.costo == null ? null : num(d.costo),
     stock: num(d.stock), stockMinimo: num(d.stock_minimo), vencimiento: d.vencimiento ? LocalDate.parse(d.vencimiento.slice(0, 10)) : null,
-    activo: d.activo,
+    activo: d.activo, fotoPath: d.foto_path ?? null, vendidos30d: num(d.vendidos_30d),
+  };
+}
+
+export interface ResumenComercio {
+  hoy: { total: number; cantidad: number };
+  ayer: { total: number; cantidad: number };
+  mes: { total: number; cantidad: number };
+  semana: { fecha: LocalDate; total: number; cantidad: number }[];
+  porMedio: [string, number][];
+  masVendidos: { nombre: string; cantidad: number; total: number }[];
+  stock: { productos: number; valorVenta: number; valorCosto: number | null };
+}
+
+export function resumenDeDto(d: ResumenComercioDto): ResumenComercio {
+  const par = (x: { total: number | string; cantidad: number }) => ({ total: num(x.total), cantidad: Number(x.cantidad) });
+  return {
+    hoy: par(d.hoy), ayer: par(d.ayer), mes: par(d.mes),
+    semana: (d.semana ?? []).map((s) => ({ fecha: LocalDate.parse(s.fecha.slice(0, 10)), total: num(s.total), cantidad: Number(s.cantidad) })),
+    porMedio: Object.entries(d.por_medio ?? {}).map(([m, t]): [string, number] => [m, num(t)]).sort((a, b) => b[1] - a[1]),
+    masVendidos: (d.mas_vendidos ?? []).map((m) => ({ nombre: m.nombre, cantidad: num(m.cantidad), total: num(m.total) })),
+    stock: { productos: Number(d.stock?.productos ?? 0), valorVenta: num(d.stock?.valor_venta), valorCosto: d.stock?.valor_costo == null ? null : num(d.stock.valor_costo) },
   };
 }
 
@@ -134,6 +157,39 @@ class ComercioRepoImpl {
   async ajustarStock(p: Producto, stockNuevo: number, motivo: string): Promise<void> {
     await Servicios.fuente.ajustarStock(p.id, stockNuevo, motivo.trim());
     await this.cargarProductos();
+  }
+
+  /** Baja de stock con motivo (rotura, vencido, uso interno...). */
+  async registrarSalida(p: Producto, cantidad: number, motivo: string): Promise<void> {
+    await Servicios.fuente.registrarSalida(p.id, cantidad, motivo.trim());
+    await this.cargarProductos();
+  }
+
+  /** Achica la foto elegida, la sube a la carpeta de la cuenta y se la pone al producto (null la saca). */
+  async cambiarFoto(p: Producto, uri: string | null): Promise<void> {
+    const yo = CuentaActual.usuarioId;
+    if (!yo) throw new Error("No hay una sesión iniciada");
+    let ruta: string | null = null;
+    if (uri) {
+      const preparada = await Imagenes.prepararFoto(uri);
+      ruta = await Imagenes.subirFoto(preparada, yo);
+      borrarArchivoLocal(preparada);
+    }
+    await Servicios.fuente.cambiarFotoProducto(p.id, ruta);
+    if (p.fotoPath && p.fotoPath.startsWith(`${yo}/`)) await Imagenes.borrarFoto(p.fotoPath);
+    await this.cargarProductos();
+  }
+
+  /** El panel: ventas de hoy, la semana y el mes, lo más vendido y el valor del stock. */
+  async resumen(): Promise<ResumenComercio> {
+    return resumenDeDto(await Servicios.fuente.resumenComercio(this.exigir().id));
+  }
+
+  /** El producto con ese código (lector de códigos de barras o escrito a mano), si hay uno activo. */
+  porCodigo(codigo: string): Producto | null {
+    const buscado = codigo.trim().toLowerCase();
+    if (!buscado) return null;
+    return this._productos.find((p) => p.activo && (p.codigo ?? "").trim().toLowerCase() === buscado) ?? null;
   }
 
   async movimientos(p: Producto): Promise<Movimiento[]> {

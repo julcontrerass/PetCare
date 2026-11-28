@@ -1,6 +1,6 @@
 import type {
   AccesoDto, AccesoHistorialDto, ActividadDto, ArchivoDto, BloqueoAfectadoDto, BloqueoDto,
-  MovimientoStockDto, NuevoProductoDto, ProductoDto, VentaDto, VentaRegistradaDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
+  MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
   EstudioTurnoDto, HoraOcupadaDto, InformeDto, InvitacionCoduenoDto, JsonObject, MascotaDto, NotificacionDto, NuevaCuentaDuenoDto, NuevaMascotaDto,
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
@@ -67,6 +67,10 @@ export interface FuenteDatos {
   guardarProducto(clinicaId: string, p: NuevoProductoDto): Promise<string>;
   registrarIngreso(productoId: string, cantidad: number, motivo: string, vencimiento: string | null): Promise<void>;
   ajustarStock(productoId: string, stockNuevo: number, motivo: string): Promise<void>;
+  /** Baja de stock con motivo (rotura, vencido, uso interno...). */
+  registrarSalida(productoId: string, cantidad: number, motivo: string): Promise<void>;
+  cambiarFotoProducto(productoId: string, ruta: string | null): Promise<void>;
+  resumenComercio(clinicaId: string): Promise<ResumenComercioDto>;
   movimientos(productoId: string): Promise<MovimientoStockDto[]>;
   registrarVenta(clinicaId: string, items: unknown[], medioPago: string, cliente: string | null, nota: string | null): Promise<VentaRegistradaDto>;
   anularVenta(ventaId: string, motivo: string): Promise<void>;
@@ -271,6 +275,11 @@ export class FuenteBase implements FuenteDatos {
   async guardarProducto(_c: string, _p: NuevoProductoDto): Promise<string> { return ""; }
   async registrarIngreso(_p: string, _c: number, _m: string, _v: string | null): Promise<void> {}
   async ajustarStock(_p: string, _s: number, _m: string): Promise<void> {}
+  async registrarSalida(_p: string, _c: number, _m: string): Promise<void> {}
+  async cambiarFotoProducto(_p: string, _r: string | null): Promise<void> {}
+  async resumenComercio(_c: string): Promise<ResumenComercioDto> {
+    return { hoy: { total: 0, cantidad: 0 }, ayer: { total: 0, cantidad: 0 }, mes: { total: 0, cantidad: 0 }, semana: [], por_medio: {}, mas_vendidos: [], stock: { productos: 0, valor_venta: 0, valor_costo: null } };
+  }
   async movimientos(_p: string): Promise<MovimientoStockDto[]> { return []; }
   async registrarVenta(_c: string, _i: unknown[], _m: string, _cl: string | null, _n: string | null): Promise<VentaRegistradaDto> { return { id: "", numero: 0, total: 0 }; }
   async anularVenta(_v: string, _m: string): Promise<void> {}

@@ -9,7 +9,7 @@ import type {
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
   SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "./dtos";
 import { normalizarPerfil } from "./dtos";
 import type { ItemCatalogo } from "../catalogoMedico";
@@ -301,6 +301,18 @@ export class SupabaseFuente implements FuenteDatos {
 
   async ajustarStock(productoId: string, stockNuevo: number, motivo: string): Promise<void> {
     vacio(await this.cliente.rpc("ajustar_stock", { p_producto: productoId, p_stock_nuevo: stockNuevo, p_motivo: motivo }));
+  }
+
+  async registrarSalida(productoId: string, cantidad: number, motivo: string): Promise<void> {
+    ok(await this.cliente.rpc("registrar_salida", { p_producto: productoId, p_cantidad: cantidad, p_motivo: motivo }));
+  }
+
+  async cambiarFotoProducto(productoId: string, ruta: string | null): Promise<void> {
+    vacio(await this.cliente.rpc("cambiar_foto_producto", { p_producto: productoId, p_path: ruta }));
+  }
+
+  async resumenComercio(clinicaId: string): Promise<ResumenComercioDto> {
+    return ok(await this.cliente.rpc("resumen_comercio", { p_clinica: clinicaId })) as ResumenComercioDto;
   }
 
   async movimientos(productoId: string): Promise<MovimientoStockDto[]> {

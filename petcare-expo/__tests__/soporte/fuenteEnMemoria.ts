@@ -6,7 +6,7 @@ import type {
   NuevaMascotaDto, NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto,
   NuevoRecordatorioDto, NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto,
   RegistroSaludDto, RutaDto, SedeDto, SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto, VeterinarioDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
   EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "../../src/data/remoto/dtos";
 import { lugaresDe, normalizarPerfil, normalizarVeterinario } from "../../src/data/remoto/dtos";
@@ -305,6 +305,51 @@ export class FuenteEnMemoria extends FuenteBase {
     const antes = Number(p.stock);
     p.stock = stockNuevo;
     if (stockNuevo !== antes) this.movimiento(p, "ajuste", stockNuevo - antes, motivo);
+  }
+
+  override async registrarSalida(productoId: string, cantidad: number, motivo: string): Promise<void> {
+    this.llamadas.push(`registrarSalida:${productoId}:${cantidad}:${motivo}`);
+    const p = this.productosGuardados.find((x) => x.id === productoId);
+    if (!p || !this.permiso(p.clinica_id, "precios")) throw new Error("No tenés permiso para bajar el stock");
+    if (cantidad > Number(p.stock)) throw new Error(`No podés sacar más de lo que hay (hay ${p.stock})`);
+    if (motivo.trim().length < 3) throw new Error("Escribí el motivo (rotura, vencido, uso interno...)");
+    p.stock = Number(p.stock) - cantidad;
+    this.movimiento(p, "ajuste", -cantidad, motivo);
+  }
+
+  override async cambiarFotoProducto(productoId: string, ruta: string | null): Promise<void> {
+    this.llamadas.push(`cambiarFotoProducto:${productoId}=${ruta}`);
+    const p = this.productosGuardados.find((x) => x.id === productoId);
+    if (!p || !this.permiso(p.clinica_id, "precios")) throw new Error("No tenés permiso para cambiar los productos");
+    p.foto_path = ruta;
+  }
+
+  /** Como resumen_comercio, con las ventas guardadas (todas cuentan como de hoy). */
+  override async resumenComercio(clinicaId: string): Promise<ResumenComercioDto> {
+    this.exigirPermiso(clinicaId, "stock", "No tenés acceso al resumen de esta veterinaria");
+    const ventas = this.ventasGuardadas.filter((v) => v.clinica_id === clinicaId && v.estado === "confirmada");
+    const total = ventas.reduce((s, v) => s + Number(v.total), 0);
+    const porMedio: Record<string, number> = {};
+    for (const v of ventas) porMedio[v.medio_pago] = (porMedio[v.medio_pago] ?? 0) + Number(v.total);
+    const vendidos = new Map<string, { cantidad: number; total: number }>();
+    for (const v of ventas) for (const i of v.items) {
+      const a = vendidos.get(i.descripcion) ?? { cantidad: 0, total: 0 };
+      vendidos.set(i.descripcion, { cantidad: a.cantidad + Number(i.cantidad), total: a.total + Number(i.subtotal) });
+    }
+    const productos = this.productosGuardados.filter((p) => p.clinica_id === clinicaId && p.activo);
+    const hoy = new Date();
+    const dia = (n: number) => { const d = new Date(hoy); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+    return {
+      hoy: { total, cantidad: ventas.length }, ayer: { total: 0, cantidad: 0 }, mes: { total, cantidad: ventas.length },
+      semana: [6, 5, 4, 3, 2, 1, 0].map((n) => ({ fecha: dia(n), total: n === 0 ? total : 0, cantidad: n === 0 ? ventas.length : 0 })),
+      por_medio: porMedio,
+      mas_vendidos: [...vendidos.entries()].map(([nombre, x]) => ({ nombre, ...x })).sort((a, b) => b.total - a.total).slice(0, 5),
+      stock: {
+        productos: productos.length,
+        valor_venta: productos.reduce((s, p) => s + Number(p.stock) * Number(p.precio), 0),
+        valor_costo: this.permiso(clinicaId, "precios") ? productos.reduce((s, p) => s + Number(p.stock) * Number(p.costo ?? 0), 0) : null,
+      },
+    };
   }
 
   override async movimientos(productoId: string): Promise<MovimientoStockDto[]> {

@@ -394,6 +394,20 @@ export interface ProductoDto {
   stock_minimo: number | string;
   vencimiento?: string | null;
   activo: boolean;
+  foto_path?: string | null;
+  /** Lo vendido en los últimos 30 días. */
+  vendidos_30d?: number | string | null;
+}
+
+/** El panel de ventas y stock (rpc resumen_comercio). */
+export interface ResumenComercioDto {
+  hoy: { total: number | string; cantidad: number };
+  ayer: { total: number | string; cantidad: number };
+  mes: { total: number | string; cantidad: number };
+  semana: { fecha: string; total: number | string; cantidad: number }[];
+  por_medio: Record<string, number | string>;
+  mas_vendidos: { nombre: string; cantidad: number | string; total: number | string }[];
+  stock: { productos: number; valor_venta: number | string; valor_costo: number | string | null };
 }
 
 export interface NuevoProductoDto {
