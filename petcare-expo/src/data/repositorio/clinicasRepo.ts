@@ -130,6 +130,12 @@ class ClinicasRepoImpl {
     await this.recargar();
   }
 
+  /** El titular le da (o le saca) a una recepcionista el permiso de cambiar precios y ajustar el stock. */
+  async cambiarPermisoComercio(miembroId: string, valor: boolean): Promise<void> {
+    await Servicios.fuente.cambiarPermisoComercio(miembroId, valor);
+    await this.recargar();
+  }
+
   /** Crea la cuenta de una persona del equipo; devuelve el correo y la contraseña temporal. */
   async crearCuenta(datos: NuevaCuentaMiembroDto): Promise<CuentaMiembroCreadaDto> {
     const creada = await Servicios.fuente.crearCuentaMiembro({

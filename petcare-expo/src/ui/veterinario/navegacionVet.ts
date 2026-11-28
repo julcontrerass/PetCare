@@ -17,6 +17,8 @@ export const NavVet = {
   irAAgenda() { router.navigate("/vet/agenda"); },
   irAPacientes() { router.navigate("/vet/pacientes"); },
   irAPerfil() { router.navigate("/vet/perfil"); },
+  /** Vender en la veterinaria donde atiende (y ver sus ventas). */
+  irAVentas() { router.push("/vet/ventas"); },
   /** AgregarConsultaActivity; [pacienteId] deja elegido el paciente (`EXTRA_PACIENTE_ID`). */
   agregarConsulta(pacienteId?: string | null) {
     router.push(pacienteId ? { pathname: "/vet/consulta-nueva", params: { paciente: pacienteId } } : "/vet/consulta-nueva");

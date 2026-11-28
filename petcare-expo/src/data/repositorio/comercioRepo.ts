@@ -1,0 +1,175 @@
+/*
+ * Stock y ventas de las veterinarias de la cuenta. Los permisos repiten los de la base (private.permiso_en) para
+ * mostrar solo lo que cada uno puede hacer; igual la base es la que decide:
+ *  - vender: titular, administración, recepción y veterinarios;
+ *  - ver el stock y cargar mercadería: titular, administración y recepción;
+ *  - cambiar precios, ajustar stock y anular ventas: titular y administración, o la recepción con permiso del titular.
+ */
+import { alertas, type CategoriaProducto, type Producto, type RenglonVenta, type UnidadProducto, itemsParaLaBase } from "../../model/comercio";
+import { LocalDate } from "../../util/tiempo";
+import type { ClinicaDto, MovimientoStockDto, ProductoDto, VentaDto, VentaRegistradaDto } from "../remoto/dtos";
+import { Servicios } from "../servicios";
+import { ClinicasRepo } from "./clinicasRepo";
+
+const num = (v: number | string | null | undefined): number => (v == null ? 0 : typeof v === "number" ? v : Number(v));
+
+export function productoDeDto(d: ProductoDto): Producto {
+  return {
+    id: d.id, nombre: d.nombre, categoria: d.categoria as CategoriaProducto, codigo: d.codigo ?? null,
+    unidad: d.unidad as UnidadProducto, precio: num(d.precio), costo: d.costo == null ? null : num(d.costo),
+    stock: num(d.stock), stockMinimo: num(d.stock_minimo), vencimiento: d.vencimiento ? LocalDate.parse(d.vencimiento.slice(0, 10)) : null,
+    activo: d.activo,
+  };
+}
+
+export interface Venta {
+  id: string;
+  numero: number;
+  fecha: Date;
+  vendedor: string | null;
+  esMia: boolean;
+  cliente: string | null;
+  medioPago: string;
+  total: number;
+  nota: string | null;
+  anulada: boolean;
+  motivoAnulacion: string | null;
+  items: { descripcion: string; cantidad: number; precio_unitario: number; subtotal: number }[];
+}
+
+export function ventaDeDto(d: VentaDto): Venta {
+  return {
+    id: d.id, numero: d.numero, fecha: new Date(d.created_at), vendedor: d.vendedor ?? null, esMia: d.es_mia,
+    cliente: d.cliente ?? null, medioPago: d.medio_pago, total: num(d.total), nota: d.nota ?? null, anulada: d.estado === "anulada",
+    motivoAnulacion: d.motivo_anulacion ?? null,
+    items: d.items.map((i) => ({ descripcion: i.descripcion, cantidad: num(i.cantidad), precio_unitario: num(i.precio_unitario), subtotal: num(i.subtotal) })),
+  };
+}
+
+export interface Movimiento {
+  id: string;
+  tipo: MovimientoStockDto["tipo"];
+  cantidad: number;
+  stockResultante: number;
+  motivo: string | null;
+  ventaNumero: number | null;
+  quien: string | null;
+  fecha: Date;
+}
+
+const aprobada = (c: ClinicaDto) => c.estado === "activo" && (c.revision ?? "aprobada") === "aprobada";
+const tiene = (c: ClinicaDto, roles: string[]) => c.roles.some((r) => roles.includes(r));
+
+class ComercioRepoImpl {
+  private _productos: Producto[] = [];
+  private _clinicaId: string | null = null;
+
+  /** Las veterinarias (aprobadas) donde la cuenta puede vender. */
+  get veterinarias(): ClinicaDto[] {
+    return ClinicasRepo.activas.filter((c) => aprobada(c) && this.puedeVender(c));
+  }
+
+  puedeVender(c: ClinicaDto | null): boolean {
+    return !!c && aprobada(c) && tiene(c, ["titular", "administrador", "recepcion", "veterinario"]);
+  }
+
+  puedeVerStock(c: ClinicaDto | null): boolean {
+    return !!c && aprobada(c) && tiene(c, ["titular", "administrador", "recepcion"]);
+  }
+
+  puedeGestionar(c: ClinicaDto | null): boolean {
+    return !!c && aprobada(c) && (tiene(c, ["titular", "administrador"]) || (c.roles.includes("recepcion") && !!c.gestiona_comercio));
+  }
+
+  /** La veterinaria elegida (o la primera donde puede vender). */
+  get clinica(): ClinicaDto | null {
+    return this.veterinarias.find((c) => c.id === this._clinicaId) ?? this.veterinarias[0] ?? null;
+  }
+
+  elegir(clinicaId: string): void {
+    if (clinicaId === this._clinicaId) return;
+    this._clinicaId = clinicaId;
+    this._productos = [];
+  }
+
+  get productos(): Producto[] {
+    return this._productos;
+  }
+
+  /** Productos activos con algo para mirar (sin stock, poco stock, vencidos o por vencer). */
+  get conAlertas(): Producto[] {
+    return this._productos.filter((p) => alertas(p).length > 0);
+  }
+
+  async cargarProductos(): Promise<void> {
+    const c = this.clinica;
+    if (!c) {
+      this._productos = [];
+      return;
+    }
+    const lista = (await Servicios.fuente.productos(c.id)).map(productoDeDto);
+    // Si mientras tanto se eligió otra veterinaria, no se pisa
+    if (this.clinica?.id === c.id) this._productos = lista;
+    Servicios.avisarCambio();
+  }
+
+  async guardarProducto(p: {
+    id: string | null; nombre: string; categoria: CategoriaProducto; codigo: string | null; unidad: UnidadProducto; precio: number;
+    costo: number | null; stockMinimo: number; vencimiento: LocalDate | null; activo: boolean; stockInicial: number;
+  }): Promise<void> {
+    const c = this.exigir();
+    await Servicios.fuente.guardarProducto(c.id, {
+      id: p.id, nombre: p.nombre.trim(), categoria: p.categoria, codigo: p.codigo?.trim() || null, unidad: p.unidad, precio: p.precio,
+      costo: p.costo, stock_minimo: p.stockMinimo, vencimiento: p.vencimiento?.toString() ?? null, activo: p.activo,
+      stock_inicial: p.stockInicial,
+    });
+    await this.cargarProductos();
+  }
+
+  async registrarIngreso(p: Producto, cantidad: number, motivo: string, vencimiento: LocalDate | null): Promise<void> {
+    await Servicios.fuente.registrarIngreso(p.id, cantidad, motivo.trim(), vencimiento?.toString() ?? null);
+    await this.cargarProductos();
+  }
+
+  async ajustarStock(p: Producto, stockNuevo: number, motivo: string): Promise<void> {
+    await Servicios.fuente.ajustarStock(p.id, stockNuevo, motivo.trim());
+    await this.cargarProductos();
+  }
+
+  async movimientos(p: Producto): Promise<Movimiento[]> {
+    return (await Servicios.fuente.movimientos(p.id)).map((m) => ({
+      id: m.id, tipo: m.tipo, cantidad: num(m.cantidad), stockResultante: num(m.stock_resultante), motivo: m.motivo ?? null,
+      ventaNumero: m.venta_numero ?? null, quien: m.quien ?? null, fecha: new Date(m.created_at),
+    }));
+  }
+
+  async vender(renglones: readonly RenglonVenta[], medioPago: string, cliente: string, nota: string): Promise<VentaRegistradaDto> {
+    const c = this.exigir();
+    const venta = await Servicios.fuente.registrarVenta(c.id, itemsParaLaBase(renglones), medioPago, cliente.trim() || null, nota.trim() || null);
+    await this.cargarProductos().catch(() => {});
+    return venta;
+  }
+
+  async ventas(desde: LocalDate, hasta: LocalDate): Promise<Venta[]> {
+    const c = this.exigir();
+    return (await Servicios.fuente.ventas(c.id, desde.toString(), hasta.toString())).map(ventaDeDto);
+  }
+
+  async anular(v: Venta, motivo: string): Promise<void> {
+    await Servicios.fuente.anularVenta(v.id, motivo.trim());
+    await this.cargarProductos().catch(() => {});
+  }
+
+  limpiar(): void {
+    this._productos = [];
+    this._clinicaId = null;
+  }
+
+  private exigir(): ClinicaDto {
+    const c = this.clinica;
+    if (!c) throw new Error("No estás en ninguna veterinaria donde se pueda vender");
+    return c;
+  }
+}
+
+export const ComercioRepo = new ComercioRepoImpl();

@@ -20,6 +20,7 @@ import { SaludRepo } from "./repositorio/saludRepo";
 import { SolicitudesRepo } from "./repositorio/solicitudesRepo";
 import { BloqueosRepo } from "./repositorio/bloqueosRepo";
 import { CatalogoRepo } from "./repositorio/catalogoRepo";
+import { ComercioRepo } from "./repositorio/comercioRepo";
 import { FotosPendientes } from "./fotosPendientes";
 import { Imagenes } from "./imagenes";
 import { Servicios } from "./servicios";
@@ -506,6 +507,7 @@ class SesionImpl {
     NotificacionesVet.limpiar();
     AdminRepo.limpiar();
     BloqueosRepo.limpiar();
+    ComercioRepo.limpiar();
   }
 }
 

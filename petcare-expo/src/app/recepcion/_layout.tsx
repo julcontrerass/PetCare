@@ -13,6 +13,7 @@ export default function LayoutRecepcion() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="turno-nuevo" />
+        <Stack.Screen name="ventas" />
       </Stack>
     </MarcoConMenu>
   );

@@ -6,7 +6,7 @@ import type {
   NuevaMascotaDto, NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto,
   NuevoRecordatorioDto, NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto,
   RegistroSaludDto, RutaDto, SedeDto, SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto, VeterinarioDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
   EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "../../src/data/remoto/dtos";
 import { lugaresDe, normalizarPerfil, normalizarVeterinario } from "../../src/data/remoto/dtos";
@@ -232,6 +232,144 @@ export class FuenteEnMemoria extends FuenteBase {
     }
   }
 
+  // ---------- Stock y ventas (como stock_y_ventas.sql) ----------
+
+  productosGuardados: (ProductoDto & { clinica_id: string })[] = [];
+  movimientosGuardados: (MovimientoStockDto & { producto_id: string })[] = [];
+  ventasGuardadas: (VentaDto & { clinica_id: string; vendedor_id: string })[] = [];
+
+  /** Como private.permiso_en: el permiso de la cuenta en esa veterinaria aprobada. */
+  private permiso(clinicaId: string, permiso: "ventas" | "stock" | "precios"): boolean {
+    if (!this.aprobada(clinicaId)) return false;
+    const m = this.miFila(clinicaId);
+    if (!m) return false;
+    const roles: Record<typeof permiso, RolClinica[]> = {
+      ventas: ["titular", "administrador", "recepcion", "veterinario"],
+      stock: ["titular", "administrador", "recepcion"],
+      precios: ["titular", "administrador"],
+    };
+    return m.roles.some((r) => roles[permiso].includes(r)) || (permiso === "precios" && !!m.gestiona_comercio && m.roles.includes("recepcion"));
+  }
+
+  private exigirPermiso(clinicaId: string, permiso: "ventas" | "stock" | "precios", mensaje: string): void {
+    if (!this.permiso(clinicaId, permiso)) throw new Error(mensaje);
+  }
+
+  private movimiento(p: ProductoDto & { clinica_id: string }, tipo: MovimientoStockDto["tipo"], cantidad: number, motivo: string | null, ventaNumero: number | null = null): void {
+    this.movimientosGuardados.unshift({
+      id: `mov-${this.movimientosGuardados.length + 1}`, producto_id: p.id, tipo, cantidad, stock_resultante: Number(p.stock), motivo,
+      venta_numero: ventaNumero, quien: this.yo.nombre, created_at: new Date().toISOString(),
+    });
+  }
+
+  override async productos(clinicaId: string): Promise<ProductoDto[]> {
+    if (!this.permiso(clinicaId, "ventas") && !this.permiso(clinicaId, "stock")) throw new Error("No tenés acceso a los productos de esta veterinaria");
+    const costo = this.permiso(clinicaId, "precios");
+    return this.productosGuardados.filter((p) => p.clinica_id === clinicaId).map((p) => ({ ...p, costo: costo ? p.costo ?? null : null }));
+  }
+
+  override async guardarProducto(clinicaId: string, p: NuevoProductoDto): Promise<string> {
+    this.llamadas.push(`guardarProducto:${p.nombre}:${p.precio}`);
+    this.exigirPermiso(clinicaId, "precios", "No tenés permiso para cambiar productos y precios");
+    const repetido = this.productosGuardados.some((x) => x.clinica_id === clinicaId && x.id !== p.id && x.nombre.toLowerCase() === p.nombre.toLowerCase());
+    if (repetido) throw new Error("Ya hay un producto con ese nombre o ese código");
+    if (p.id) {
+      const actual = this.productosGuardados.find((x) => x.id === p.id)!;
+      Object.assign(actual, { nombre: p.nombre, categoria: p.categoria, codigo: p.codigo, unidad: p.unidad, precio: p.precio, costo: p.costo, stock_minimo: p.stock_minimo, vencimiento: p.vencimiento, activo: p.activo });
+      return p.id;
+    }
+    const nuevo = {
+      id: `prod-${this.productosGuardados.length + 1}`, clinica_id: clinicaId, nombre: p.nombre, categoria: p.categoria, codigo: p.codigo,
+      unidad: p.unidad, precio: p.precio, costo: p.costo, stock: p.stock_inicial, stock_minimo: p.stock_minimo, vencimiento: p.vencimiento, activo: p.activo,
+    };
+    this.productosGuardados.push(nuevo);
+    if (p.stock_inicial > 0) this.movimiento(nuevo, "inicial", p.stock_inicial, "Stock inicial");
+    return nuevo.id;
+  }
+
+  override async registrarIngreso(productoId: string, cantidad: number, motivo: string, vencimiento: string | null): Promise<void> {
+    this.llamadas.push(`registrarIngreso:${productoId}:${cantidad}`);
+    const p = this.productosGuardados.find((x) => x.id === productoId);
+    if (!p || !this.permiso(p.clinica_id, "stock")) throw new Error("No tenés acceso al stock de esta veterinaria");
+    if (!(cantidad > 0) || (p.unidad === "unidad" && !Number.isInteger(cantidad))) throw new Error("Escribí una cantidad válida");
+    p.stock = Number(p.stock) + cantidad;
+    if (vencimiento) p.vencimiento = p.vencimiento && p.vencimiento < vencimiento ? p.vencimiento : vencimiento;
+    this.movimiento(p, "ingreso", cantidad, motivo || "Ingreso de mercadería");
+  }
+
+  override async ajustarStock(productoId: string, stockNuevo: number, motivo: string): Promise<void> {
+    this.llamadas.push(`ajustarStock:${productoId}:${stockNuevo}:${motivo}`);
+    const p = this.productosGuardados.find((x) => x.id === productoId);
+    if (!p || !this.permiso(p.clinica_id, "precios")) throw new Error("No tenés permiso para ajustar el stock");
+    if (motivo.trim().length < 3) throw new Error("Escribí el motivo del ajuste");
+    const antes = Number(p.stock);
+    p.stock = stockNuevo;
+    if (stockNuevo !== antes) this.movimiento(p, "ajuste", stockNuevo - antes, motivo);
+  }
+
+  override async movimientos(productoId: string): Promise<MovimientoStockDto[]> {
+    return this.movimientosGuardados.filter((m) => m.producto_id === productoId);
+  }
+
+  /** Como registrar_venta: el precio lo pone el producto, se rechaza si no hay stock y el número es correlativo. */
+  override async registrarVenta(clinicaId: string, items: unknown[], medioPago: string, cliente: string | null, nota: string | null): Promise<VentaRegistradaDto> {
+    this.llamadas.push(`registrarVenta:${clinicaId}:${medioPago}:${JSON.stringify(items)}`);
+    this.exigirPermiso(clinicaId, "ventas", "No tenés permiso para vender en esta veterinaria");
+    if (items.length === 0) throw new Error("Agregá al menos un producto");
+    const renglones = (items as { producto_id?: string; cantidad: number; descripcion?: string; precio?: number }[]).map((i) => {
+      if (i.producto_id) {
+        const p = this.productosGuardados.find((x) => x.id === i.producto_id && x.clinica_id === clinicaId);
+        if (!p) throw new Error("Uno de los productos ya no existe");
+        if (Number(p.stock) < i.cantidad) throw new Error(`No hay stock suficiente de ${p.nombre} (quedan ${p.stock})`);
+        return { p, descripcion: p.nombre, cantidad: i.cantidad, precio: Number(p.precio) };
+      }
+      return { p: null, descripcion: i.descripcion ?? "", cantidad: i.cantidad, precio: i.precio ?? 0 };
+    });
+    const numero = Math.max(0, ...this.ventasGuardadas.filter((v) => v.clinica_id === clinicaId).map((v) => v.numero)) + 1;
+    for (const r of renglones) {
+      if (!r.p) continue;
+      r.p.stock = Number(r.p.stock) - r.cantidad;
+      this.movimiento(r.p, "venta", -r.cantidad, null, numero);
+    }
+    const total = renglones.reduce((s, r) => s + r.precio * r.cantidad, 0);
+    const id = `venta-${this.ventasGuardadas.length + 1}`;
+    this.ventasGuardadas.unshift({
+      id, clinica_id: clinicaId, vendedor_id: this.yo.id, numero, created_at: new Date().toISOString(), vendedor: this.yo.nombre, es_mia: true,
+      cliente, medio_pago: medioPago, total, nota, estado: "confirmada", motivo_anulacion: null,
+      items: renglones.map((r) => ({ descripcion: r.descripcion, cantidad: r.cantidad, precio_unitario: r.precio, subtotal: r.precio * r.cantidad, producto_id: r.p?.id ?? null })),
+    });
+    return { id, numero, total };
+  }
+
+  override async anularVenta(ventaId: string, motivo: string): Promise<void> {
+    this.llamadas.push(`anularVenta:${ventaId}:${motivo}`);
+    const v = this.ventasGuardadas.find((x) => x.id === ventaId);
+    if (!v || !this.permiso(v.clinica_id, "precios")) throw new Error("No tenés permiso para anular ventas");
+    if (v.estado === "anulada") throw new Error("Esa venta ya está anulada");
+    for (const i of v.items) {
+      const p = this.productosGuardados.find((x) => x.id === i.producto_id);
+      if (!p) continue;
+      p.stock = Number(p.stock) + Number(i.cantidad);
+      this.movimiento(p, "anulacion", Number(i.cantidad), `Anulación: ${motivo}`, v.numero);
+    }
+    v.estado = "anulada";
+    v.motivo_anulacion = motivo;
+  }
+
+  override async ventas(clinicaId: string, _desde: string, _hasta: string): Promise<VentaDto[]> {
+    this.exigirPermiso(clinicaId, "ventas", "No tenés acceso a las ventas de esta veterinaria");
+    const todas = this.permiso(clinicaId, "stock");
+    return this.ventasGuardadas.filter((v) => v.clinica_id === clinicaId && (todas || v.vendedor_id === this.yo.id));
+  }
+
+  override async cambiarPermisoComercio(miembroId: string, valor: boolean): Promise<void> {
+    this.llamadas.push(`cambiarPermisoComercio:${miembroId}=${valor}`);
+    const m = this.miembros.find((x) => x.id === miembroId);
+    if (!m || !this.administro(m.clinica_id)) throw new Error("Solo la titularidad o la administración dan este permiso");
+    if (!m.roles.includes("recepcion")) throw new Error("Este permiso es para la recepción");
+    m.gestiona_comercio = valor;
+  }
+
   // ---------- Catálogo de servicios (como catalogo_de_servicios.sql) ----------
 
   /** Vacío = la app sigue con la lista de siempre. */
@@ -450,6 +588,7 @@ export class FuenteEnMemoria extends FuenteBase {
   }[] = [];
   miembros: {
     id: string; clinica_id: string; cuenta_id: string; roles: RolClinica[]; estado: "pendiente" | "activo"; invitado_por: string | null;
+    gestiona_comercio?: boolean;
   }[] = [];
 
   /** Como private.es_vet_activo: rol de veterinario aprobado y cuenta activa. */
@@ -507,6 +646,7 @@ export class FuenteEnMemoria extends FuenteBase {
         created_at: "2026-11-25T12:00:00Z", revision: c.revision, motivo_revision: c.motivo_revision, logo_path: c.logo_path ?? null,
         director_nombre: c.director?.nombre ?? null,
         falta_habilitacion_comercial: !c.habilitacion_comercial_path, falta_habilitacion_sanitaria: !c.habilitacion_sanitaria_path,
+        gestiona_comercio: !!m.gestiona_comercio,
       };
     });
   }
@@ -518,7 +658,7 @@ export class FuenteEnMemoria extends FuenteBase {
       const p = todos.find((x) => x.id === m.cuenta_id)!;
       return {
         miembro_id: m.id, cuenta_id: p.id, nombre: p.nombre, email: p.email, telefono: p.telefono ?? null, foto_path: null,
-        roles: m.roles, estado: m.estado, es_yo: p.id === this.yo.id,
+        roles: m.roles, estado: m.estado, es_yo: p.id === this.yo.id, gestiona_comercio: !!m.gestiona_comercio,
       };
     });
   }

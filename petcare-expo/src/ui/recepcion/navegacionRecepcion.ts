@@ -8,6 +8,8 @@ export const NavRecepcion = {
   irAAgenda() { router.navigate("/recepcion/agenda"); },
   irAPacientes() { router.navigate("/recepcion/pacientes"); },
   irAPerfil() { router.navigate("/recepcion/perfil"); },
+  /** Ventas y stock de la veterinaria. */
+  irAVentas() { router.push("/recepcion/ventas"); },
   /** Turno nuevo; con [vetId] y [mascotaId] ya elegidos si se sabe para quién es. */
   nuevoTurno(vetId: string | null = null, mascotaId: string | null = null) {
     const params: Record<string, string> = {};

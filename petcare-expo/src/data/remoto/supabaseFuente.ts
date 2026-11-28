@@ -9,7 +9,7 @@ import type {
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
   SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, VentaDto, VentaRegistradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "./dtos";
 import { normalizarPerfil } from "./dtos";
 import type { ItemCatalogo } from "../catalogoMedico";
@@ -281,6 +281,50 @@ export class SupabaseFuente implements FuenteDatos {
 
   async eliminarBloqueo(id: string): Promise<void> {
     vacio(await this.cliente.rpc("eliminar_bloqueo", { p_id: id }));
+  }
+
+  async productos(clinicaId: string): Promise<ProductoDto[]> {
+    return ok(await this.cliente.rpc("productos_de", { p_clinica: clinicaId })) as ProductoDto[];
+  }
+
+  async guardarProducto(clinicaId: string, p: NuevoProductoDto): Promise<string> {
+    return ok(await this.cliente.rpc("guardar_producto", {
+      p_clinica: clinicaId, p_id: p.id, p_nombre: p.nombre, p_categoria: p.categoria, p_codigo: p.codigo, p_unidad: p.unidad,
+      p_precio: p.precio, p_costo: p.costo, p_stock_minimo: p.stock_minimo, p_vencimiento: p.vencimiento, p_activo: p.activo,
+      p_stock_inicial: p.stock_inicial,
+    })) as string;
+  }
+
+  async registrarIngreso(productoId: string, cantidad: number, motivo: string, vencimiento: string | null): Promise<void> {
+    ok(await this.cliente.rpc("registrar_ingreso", { p_producto: productoId, p_cantidad: cantidad, p_motivo: motivo, p_vencimiento: vencimiento }));
+  }
+
+  async ajustarStock(productoId: string, stockNuevo: number, motivo: string): Promise<void> {
+    vacio(await this.cliente.rpc("ajustar_stock", { p_producto: productoId, p_stock_nuevo: stockNuevo, p_motivo: motivo }));
+  }
+
+  async movimientos(productoId: string): Promise<MovimientoStockDto[]> {
+    return ok(await this.cliente.rpc("movimientos_de", { p_producto: productoId })) as MovimientoStockDto[];
+  }
+
+  async registrarVenta(clinicaId: string, items: unknown[], medioPago: string, cliente: string | null, nota: string | null): Promise<VentaRegistradaDto> {
+    const filas = ok(await this.cliente.rpc("registrar_venta", {
+      p_clinica: clinicaId, p_items: items, p_medio_pago: medioPago, p_cliente: cliente, p_nota: nota,
+    })) as VentaRegistradaDto[];
+    if (!filas[0]) throw new Error("No se pudo registrar la venta");
+    return filas[0];
+  }
+
+  async anularVenta(ventaId: string, motivo: string): Promise<void> {
+    vacio(await this.cliente.rpc("anular_venta", { p_venta: ventaId, p_motivo: motivo }));
+  }
+
+  async ventas(clinicaId: string, desde: string, hasta: string): Promise<VentaDto[]> {
+    return ok(await this.cliente.rpc("ventas_de", { p_clinica: clinicaId, p_desde: desde, p_hasta: hasta })) as VentaDto[];
+  }
+
+  async cambiarPermisoComercio(miembroId: string, valor: boolean): Promise<void> {
+    vacio(await this.cliente.rpc("cambiar_permiso_comercio", { p_miembro: miembroId, p_valor: valor }));
   }
 
   async catalogoServicios(): Promise<ItemCatalogo[]> {

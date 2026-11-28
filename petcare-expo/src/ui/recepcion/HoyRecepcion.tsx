@@ -1,11 +1,15 @@
 /*
  * Hoy, la pantalla principal de la recepción: los turnos del día de todos los veterinarios (o de uno, con el
  * filtro), por hora, con cuántos ya llegaron. Tocar un turno abre sus acciones: marcar la llegada, moverlo,
- * cancelarlo o escribirle al dueño.
+ * cancelarlo o escribirle al dueño. En el teléfono, arriba, el acceso a "Ventas y stock" con lo que hay para revisar.
  */
-import { useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { ClinicasRepo } from "../../data/repositorio/clinicasRepo";
+import { ComercioRepo } from "../../data/repositorio/comercioRepo";
+import { Icono } from "../common/Icono";
+import { Tarjeta } from "../common/Tarjeta";
 import { RecepcionAgendaRepo, type TurnoRecepcion } from "../../data/repositorio/recepcionAgendaRepo";
 import { Fechas } from "../../util/fechas";
 import { LocalDate } from "../../util/tiempo";
@@ -43,6 +47,27 @@ export function HoyRecepcion() {
   const hoy = LocalDate.now();
   const fecha = `${Fechas.diaSemana(hoy)} ${hoy.dayOfMonth} de ${Fechas.nombreMes(hoy.monthValue).toLowerCase()}`;
 
+  // Los productos se piden para avisar si hay algo sin stock o por vencer
+  const puedeVender = ComercioRepo.veterinarias.length > 0;
+  useFocusEffect(useCallback(() => {
+    if (puedeVender) ComercioRepo.cargarProductos().catch(() => {});
+  }, [puedeVender]));
+  const paraRevisar = ComercioRepo.puedeVerStock(ComercioRepo.clinica) ? ComercioRepo.conAlertas.length : 0;
+  const accesoVentas = puedeVender && !escritorio ? (
+    <Tarjeta relleno={12} onPress={() => NavRecepcion.irAVentas()} estilo={{ marginTop: 8 }} accessibilityLabel="Ventas y stock">
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Icono nombre="grafico" tamano={22} color={Colores.primaryTeal} />
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Texto variante="cuerpo" tamano={15} negrita>Ventas y stock</Texto>
+          <Texto variante="chico" tamano={12.5} color={paraRevisar > 0 ? Colores.accentOrangeDark : Colores.textGray}>
+            {paraRevisar > 0 ? `${paraRevisar} ${paraRevisar === 1 ? "producto" : "productos"} sin stock o por vencer` : "Vender, productos y stock"}
+          </Texto>
+        </View>
+        <Icono nombre="chevronDerecha" tamano={22} color={Colores.textGray} />
+      </View>
+    </Tarjeta>
+  ) : null;
+
   // En el teléfono el encabezado lleva el logo y el nombre de la veterinaria (en escritorio están en el menú)
   const clinica = escritorio ? null : ClinicasRepo.principal;
   return (
@@ -50,6 +75,7 @@ export function HoyRecepcion() {
       titulo="Hoy" subtitulo={clinica ? `${clinica.nombre} · ${fecha}` : fecha} scroll={false} bordes={["top"]}
       derecha={clinica ? <LogoVeterinaria logoPath={clinica.logo_path} nombre={clinica.nombre} tamano={44} /> : undefined}
     >
+      {accesoVentas}
       {sinVets ? (
         <SinVeterinarios />
       ) : (

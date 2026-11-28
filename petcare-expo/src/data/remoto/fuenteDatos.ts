@@ -1,5 +1,6 @@
 import type {
-  AccesoDto, AccesoHistorialDto, ActividadDto, ArchivoDto, BloqueoAfectadoDto, BloqueoDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
+  AccesoDto, AccesoHistorialDto, ActividadDto, ArchivoDto, BloqueoAfectadoDto, BloqueoDto,
+  MovimientoStockDto, NuevoProductoDto, ProductoDto, VentaDto, VentaRegistradaDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
   EstudioTurnoDto, HoraOcupadaDto, InformeDto, InvitacionCoduenoDto, JsonObject, MascotaDto, NotificacionDto, NuevaCuentaDuenoDto, NuevaMascotaDto,
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
@@ -61,6 +62,17 @@ export interface FuenteDatos {
   /** Bloquea la agenda y devuelve los turnos que caen adentro; con [cancelar] los cancela y les avisa a los dueños. */
   crearBloqueo(veterinarioId: string, desde: string, hasta: string, motivo: string, cancelar: boolean): Promise<BloqueoAfectadoDto[]>;
   eliminarBloqueo(id: string): Promise<void>;
+  // ---------- Stock y ventas ----------
+  productos(clinicaId: string): Promise<ProductoDto[]>;
+  guardarProducto(clinicaId: string, p: NuevoProductoDto): Promise<string>;
+  registrarIngreso(productoId: string, cantidad: number, motivo: string, vencimiento: string | null): Promise<void>;
+  ajustarStock(productoId: string, stockNuevo: number, motivo: string): Promise<void>;
+  movimientos(productoId: string): Promise<MovimientoStockDto[]>;
+  registrarVenta(clinicaId: string, items: unknown[], medioPago: string, cliente: string | null, nota: string | null): Promise<VentaRegistradaDto>;
+  anularVenta(ventaId: string, motivo: string): Promise<void>;
+  ventas(clinicaId: string, desde: string, hasta: string): Promise<VentaDto[]>;
+  /** El titular le da o le saca a una recepcionista el permiso de precios y stock. */
+  cambiarPermisoComercio(miembroId: string, valor: boolean): Promise<void>;
   /** El catálogo de servicios y especialidades (también los desactivados). */
   catalogoServicios(): Promise<ItemCatalogo[]>;
   /** El administrador agrega uno o cambia su duración y si está activo. */
@@ -255,6 +267,15 @@ export class FuenteBase implements FuenteDatos {
   async crearBloqueo(_v: string, _d: string, _h: string, _m: string, _c: boolean): Promise<BloqueoAfectadoDto[]> { return []; }
   async eliminarBloqueo(_id: string): Promise<void> {}
   async catalogoServicios(): Promise<ItemCatalogo[]> { return []; }
+  async productos(_c: string): Promise<ProductoDto[]> { return []; }
+  async guardarProducto(_c: string, _p: NuevoProductoDto): Promise<string> { return ""; }
+  async registrarIngreso(_p: string, _c: number, _m: string, _v: string | null): Promise<void> {}
+  async ajustarStock(_p: string, _s: number, _m: string): Promise<void> {}
+  async movimientos(_p: string): Promise<MovimientoStockDto[]> { return []; }
+  async registrarVenta(_c: string, _i: unknown[], _m: string, _cl: string | null, _n: string | null): Promise<VentaRegistradaDto> { return { id: "", numero: 0, total: 0 }; }
+  async anularVenta(_v: string, _m: string): Promise<void> {}
+  async ventas(_c: string, _d: string, _h: string): Promise<VentaDto[]> { return []; }
+  async cambiarPermisoComercio(_m: string, _v: boolean): Promise<void> {}
   async guardarServicioCatalogo(_n: string, _t: ItemCatalogo["tipo"], _d: number, _a: boolean): Promise<void> {}
   async eliminarSede(_id: string): Promise<void> {}
   async actualizarDni(_dni: string): Promise<void> {}

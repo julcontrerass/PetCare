@@ -270,6 +270,8 @@ export interface ClinicaDto {
   /** Habilitaciones que todavía no se subieron (las necesita el administrador para aprobarla). */
   falta_habilitacion_comercial?: boolean;
   falta_habilitacion_sanitaria?: boolean;
+  /** Recepción con permiso del titular para cambiar precios y ajustar stock. */
+  gestiona_comercio?: boolean;
 }
 
 export type TipoHabilitacion = "comercial" | "sanitaria";
@@ -373,6 +375,71 @@ export interface MiembroClinicaDto {
   roles: RolClinica[];
   estado: "pendiente" | "activo";
   es_yo: boolean;
+  /** Recepción con permiso para cambiar precios y ajustar stock. */
+  gestiona_comercio?: boolean;
+}
+
+// ---------- Stock y ventas (rpc productos_de, ventas_de, movimientos_de) ----------
+
+export interface ProductoDto {
+  id: string;
+  nombre: string;
+  categoria: string;
+  codigo?: string | null;
+  unidad: string;
+  /** Los numeric de la base llegan como número o como texto. */
+  precio: number | string;
+  costo?: number | string | null;
+  stock: number | string;
+  stock_minimo: number | string;
+  vencimiento?: string | null;
+  activo: boolean;
+}
+
+export interface NuevoProductoDto {
+  id: string | null;
+  nombre: string;
+  categoria: string;
+  codigo: string | null;
+  unidad: string;
+  precio: number;
+  costo: number | null;
+  stock_minimo: number;
+  vencimiento: string | null;
+  activo: boolean;
+  stock_inicial: number;
+}
+
+export interface MovimientoStockDto {
+  id: string;
+  tipo: "inicial" | "ingreso" | "venta" | "ajuste" | "anulacion";
+  cantidad: number | string;
+  stock_resultante: number | string;
+  motivo?: string | null;
+  venta_numero?: number | null;
+  quien?: string | null;
+  created_at: string;
+}
+
+export interface VentaDto {
+  id: string;
+  numero: number;
+  created_at: string;
+  vendedor?: string | null;
+  es_mia: boolean;
+  cliente?: string | null;
+  medio_pago: string;
+  total: number | string;
+  nota?: string | null;
+  estado: "confirmada" | "anulada";
+  motivo_anulacion?: string | null;
+  items: { descripcion: string; cantidad: number | string; precio_unitario: number | string; subtotal: number | string; producto_id?: string | null }[];
+}
+
+export interface VentaRegistradaDto {
+  id: string;
+  numero: number;
+  total: number | string;
 }
 
 /** Un veterinario cuya agenda maneja la cuenta y la veterinaria por la que la maneja (rpc agendas_que_manejo). */

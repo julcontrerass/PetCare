@@ -3,6 +3,7 @@
  * cambio a los otros modos de la cuenta y el cierre de sesión. Los datos personales se editan desde el modo dueño.
  */
 import { useState } from "react";
+import { ComercioRepo } from "../../data/repositorio/comercioRepo";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Sesion } from "../../data/sesion";
 import { Avatar } from "../common/Avatar";
@@ -60,6 +61,9 @@ export function PerfilRecepcion() {
       <Texto variante="titulo" tamano={17} style={estilos.seccion} accessibilityRole="header">Trabajo</Texto>
       <Tarjeta relleno={16} estilo={{ paddingVertical: 4 }}>
         <Fila icono="sede" texto="Mis veterinarias" detalle={resumenVeterinarias()} alTocar={() => setHoja(true)} />
+        {ComercioRepo.veterinarias.length > 0 ? (
+          <Fila icono="grafico" texto="Ventas y stock" detalle="Vender, productos, precios y stock" divisor alTocar={() => NavRecepcion.irAVentas()} />
+        ) : null}
       </Tarjeta>
 
       <Texto variante="titulo" tamano={17} style={estilos.seccion} accessibilityRole="header">Cuenta</Texto>

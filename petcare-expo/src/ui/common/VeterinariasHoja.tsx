@@ -408,6 +408,21 @@ function FilaMiembro({ miembro: m, administra, esTitular, unicoTitular, alCambio
   // Al titular solo lo toca otro titular
   const puedeTocar = administra && !m.es_yo && (esTitular || !m.roles.includes("titular"));
 
+  // La recepción vende y ve el stock; cambiar precios y ajustar el stock es un permiso aparte que da el titular
+  const soloRecepcion = m.estado === "activo" && m.roles.includes("recepcion") && !m.roles.some((r) => r === "titular" || r === "administrador");
+  const cambiarComercio = async (valor: boolean) => {
+    setOcupado(true);
+    try {
+      await ClinicasRepo.cambiarPermisoComercio(m.miembro_id, valor);
+      Avisos.mostrar(valor ? `${m.nombre} ya puede cambiar precios y ajustar el stock` : `${m.nombre} ya no cambia precios ni el stock`, "exito");
+      alCambio();
+    } catch (e) {
+      Avisos.error(Errores.mensaje(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   const guardarRoles = async () => {
     setOcupado(true);
     try {
@@ -454,6 +469,19 @@ function FilaMiembro({ miembro: m, administra, esTitular, unicoTitular, alCambio
         {puedeTocar && !editando ? <AccionFila texto="Roles" color={Colores.primaryTeal} alTocar={() => { setRoles(m.roles); setEditando(true); }} /> : null}
         {puedeTocar || (m.es_yo && !unicoTitular) ? <AccionFila texto={m.es_yo ? "Salir" : pendiente ? "Cancelar" : "Sacar"} alTocar={quitar} /> : null}
       </View>
+      {soloRecepcion && (puedeTocar || m.gestiona_comercio) ? (
+        <Pressable
+          accessibilityRole="switch" accessibilityState={{ checked: !!m.gestiona_comercio, disabled: !puedeTocar || ocupado }}
+          accessibilityLabel={`${m.nombre}: cambiar precios y ajustar stock`}
+          disabled={!puedeTocar || ocupado} onPress={() => void cambiarComercio(!m.gestiona_comercio)}
+          style={[estilos.permisoComercio, puedeTocar ? cursorTocable : null]}
+        >
+          <View style={[estilos.casilla, m.gestiona_comercio ? estilos.casillaMarcada : null]}>
+            {m.gestiona_comercio ? <Icono nombre="check" tamano={14} color={Colores.white} /> : null}
+          </View>
+          <Texto variante="chico" tamano={12.5} style={{ flex: 1 }}>Puede cambiar precios, ajustar el stock y anular ventas</Texto>
+        </Pressable>
+      ) : null}
       {editando ? (
         <View style={estilos.editorRoles}>
           <SelectorRoles opciones={opciones} elegidos={roles} alCambiar={setRoles} />
@@ -689,6 +717,9 @@ const estilos = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
   accion: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
   editorRoles: { marginTop: 8, marginLeft: 54 },
+  permisoComercio: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, marginLeft: 54, minHeight: 36 },
+  casilla: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: Colores.loginFieldStroke, alignItems: "center", justifyContent: "center" },
+  casillaMarcada: { backgroundColor: Colores.primaryTeal, borderColor: Colores.primaryTeal },
   botonesFila: { flexDirection: "row", gap: 10, marginTop: 10 },
   volver: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginBottom: 8 },
   aviso: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 14, padding: 12, marginTop: 12 },

@@ -5,6 +5,7 @@
  * están en DialogosPerfilVet.tsx y EditorSede.tsx.
  */
 import { LinearGradient } from "expo-linear-gradient";
+import { ComercioRepo } from "../../data/repositorio/comercioRepo";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AgendaRepo } from "../../data/repositorio/agendaRepo";
@@ -201,6 +202,12 @@ export function PerfilVet() {
           icono="sede" etiqueta="Mis veterinarias y equipo" valor={resumenVeterinarias()} chevron
           onPress={() => setDialogo({ tipo: "recepcion" })}
         />
+        {ComercioRepo.veterinarias.length > 0 ? (
+          <>
+            <Divisor />
+            <Fila icono="grafico" etiqueta="Ventas" valor="Vender productos de la veterinaria y ver tus ventas" chevron onPress={() => NavVet.irAVentas()} />
+          </>
+        ) : null}
       </Grupo>
 
       <Seccion titulo="Cuenta" />

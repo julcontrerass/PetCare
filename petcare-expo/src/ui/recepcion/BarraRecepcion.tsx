@@ -12,6 +12,7 @@ import { Colores, sombra } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useFoco } from "../common/Web";
 import { NavRecepcion } from "./navegacionRecepcion";
+import { ComercioRepo } from "../../data/repositorio/comercioRepo";
 
 export type SeccionRecepcion = "hoy" | "agenda" | "pacientes" | "perfil";
 
@@ -97,6 +98,9 @@ export function MenuLateralRecepcion({ ruta }: { ruta: string }) {
         clave: s.seccion, texto: s.titulo, icono: s.seccion === "perfil" ? "persona" : s.icono,
         activo: actual === s.seccion, alTocar: ir[s.seccion],
       }))}
+      otras={ComercioRepo.veterinarias.length > 0
+        ? [{ clave: "ventas", texto: "Ventas y stock", icono: "grafico", alTocar: () => NavRecepcion.irAVentas() }]
+        : undefined}
       alCerrarSesion={() => NavRecepcion.cerrarSesion()}
     />
   );
