@@ -27,12 +27,16 @@ const PERIODOS: { clave: Periodo; texto: string }[] = [
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-/** Desde y hasta de cada período (hasta hoy). */
+/**
+ * Desde y hasta de cada período: hasta el último día del mes (o del año), así los turnos que ya están agendados para
+ * lo que queda del período cuentan como "por venir".
+ */
 export function rangoDe(periodo: Periodo, hoy: LocalDate = LocalDate.now()): { desde: LocalDate; hasta: LocalDate } {
   const primeroDelMes = LocalDate.of(hoy.year, hoy.monthValue, 1);
-  if (periodo === "mes") return { desde: primeroDelMes, hasta: hoy };
-  if (periodo === "trimestre") return { desde: primeroDelMes.minusMonths(2), hasta: hoy };
-  return { desde: LocalDate.of(hoy.year, 1, 1), hasta: hoy };
+  const finDelMes = primeroDelMes.plusMonths(1).minusDays(1);
+  if (periodo === "mes") return { desde: primeroDelMes, hasta: finDelMes };
+  if (periodo === "trimestre") return { desde: primeroDelMes.minusMonths(2), hasta: finDelMes };
+  return { desde: LocalDate.of(hoy.year, 1, 1), hasta: LocalDate.of(hoy.year, 12, 31) };
 }
 
 /** "65 %" de [parte] sobre [total]; "—" sin total. */
@@ -54,6 +58,7 @@ function Indicador({ icono, color, fondo, titulo, valor, detalle }: { icono: Nom
 /** Columnas verticales de una sola serie, con el valor arriba y la etiqueta abajo. */
 function Columnas({ datos, descripcion }: { datos: { etiqueta: string; valor: number }[]; descripcion: string }) {
   const maximo = Math.max(1, ...datos.map((d) => d.valor));
+  if (datos.every((d) => d.valor === 0)) return <Texto variante="chico" style={{ marginTop: 8 }}>Todavía no hay turnos en este período.</Texto>;
   return (
     <View style={estilos.grafico} accessibilityLabel={`${descripcion}: ${datos.map((d) => `${d.etiqueta} ${d.valor}`).join(", ")}`}>
       {datos.map((d) => (
@@ -142,7 +147,7 @@ export default function EstadisticasPantalla() {
             <Indicador icono="advertencia" color={Colores.accentOrangeDark} fondo={Colores.lightOrange} titulo="Pasaron sin cerrar" valor={String(datos.sin_cerrar)}
               detalle="Sin completar ni cancelar" />
             <Indicador icono="reloj" color={Colores.accentPurple} fondo={Colores.lightPurple} titulo="Horas de atención" valor={`${String(horas).replace(".", ",")} h`}
-              detalle={`${datos.proximos} turnos por venir`} />
+              detalle={datos.proximos === 1 ? "1 turno por venir" : `${datos.proximos} turnos por venir`} />
             {datos.ventas.cantidad > 0 ? (
               <Indicador icono="grafico" color={Colores.brandNavy} fondo={Colores.iconBlueBg} titulo="Tus ventas" valor={pesos(Number(datos.ventas.total))}
                 detalle={datos.ventas.cantidad === 1 ? "1 venta" : `${datos.ventas.cantidad} ventas`} />

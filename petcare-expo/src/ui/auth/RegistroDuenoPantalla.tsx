@@ -41,13 +41,15 @@ function detalleMascota(m: MascotaRegistro): string {
 function FilaMascota({ mascota, alTocar, alQuitar }: { mascota: MascotaRegistro; alTocar: () => void; alQuitar: () => void }) {
   const foco = useFoco();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${mascota.nombre}. Editar mascota`}
-      onPress={alTocar}
-      {...foco.props}
-      style={({ pressed }) => [estilos.fila, pressed ? { opacity: 0.92 } : null, cursorTocable, estiloFoco(foco.enfocado)]}
-    >
+    // La tarjeta no es un botón: adentro hay dos (editar y quitar), uno al lado del otro y no uno dentro del otro
+    <View style={[estilos.fila, estiloFoco(foco.enfocado)]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${mascota.nombre}. Editar mascota`}
+        onPress={alTocar}
+        {...foco.props}
+        style={({ pressed }) => [estilos.editarMascota, pressed ? { opacity: 0.92 } : null, cursorTocable]}
+      >
       <View style={estilos.miniatura}>
         {mascota.fotoPath ? (
           <ImagenRemota fotoUri={mascota.fotoPath} estilo={{ width: 56, height: 56 }} />
@@ -59,10 +61,11 @@ function FilaMascota({ mascota, alTocar, alQuitar }: { mascota: MascotaRegistro;
         <Texto variante="cuerpo" tamano={16} peso="bold" numberOfLines={1}>{mascota.nombre}</Texto>
         <Texto variante="subtitulo" tamano={13} numberOfLines={2}>{detalleMascota(mascota)}</Texto>
       </View>
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Quitar mascota" onPress={alQuitar} hitSlop={4} style={[estilos.quitar, cursorTocable]}>
         <Icono nombre="cancelar" tamano={22} color={Colores.dangerRed} />
       </Pressable>
-    </Pressable>
+    </View>
   );
 }
 
@@ -338,6 +341,7 @@ const estilos = StyleSheet.create({
     flexDirection: "row", alignItems: "center", backgroundColor: Colores.white, borderRadius: 18, padding: 12, marginBottom: 10, ...sombra(1),
   },
   miniatura: { width: 56, height: 56, borderRadius: 16, backgroundColor: Colores.lightTeal, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  editarMascota: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   textos: { flex: 1, minWidth: 0, marginHorizontal: 12 },
   quitar: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   resumen: { marginTop: 18, backgroundColor: Colores.white, borderRadius: 18, padding: 16, ...sombra(1) },

@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { DuenoRepo, type LugarDeUrgencia } from "../../data/repositorio/duenoRepo";
+import { Servicios } from "../../data/servicios";
 import { Ubicacion } from "../../data/ubicacion";
 import { textoDistancia, type Punto } from "../../util/geo";
 import { Boton } from "../common/Boton";
@@ -69,7 +70,8 @@ export default function UrgenciasPantalla() {
 
   useEffect(() => {
     let vigente = true;
-    void DuenoRepo.cargarVeterinarias();
+    // Con las veterinarias cargadas se redibuja: nombre, logo y teléfono de cada una
+    void DuenoRepo.cargarVeterinarias().then(() => Servicios.avisarCambio());
     void Ubicacion.actual().then((r) => {
       if (!vigente) return;
       setUbicando(false);

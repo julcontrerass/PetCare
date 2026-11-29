@@ -81,11 +81,14 @@ describe("Urgencias", () => {
 });
 
 describe("Estadísticas del veterinario", () => {
-  it("los períodos van del primer día del mes, de dos meses antes o del año, hasta hoy", () => {
+  it("los períodos van del primer día del mes, de dos meses antes o del año, hasta el fin del mes o del año", () => {
     const hoy = LocalDate.of(2026, 11, 28);
     expect(rangoDe("mes", hoy).desde.toString()).toBe("2026-11-01");
     expect(rangoDe("trimestre", hoy).desde.toString()).toBe("2026-09-01");
     expect(rangoDe("anio", hoy).desde.toString()).toBe("2026-01-01");
+    expect(rangoDe("mes", hoy).hasta.toString()).toBe("2026-11-30");
+    expect(rangoDe("trimestre", hoy).hasta.toString()).toBe("2026-11-30");
+    expect(rangoDe("anio", hoy).hasta.toString()).toBe("2026-12-31");
     expect(porcentaje(3, 4)).toBe("75 %");
     expect(porcentaje(0, 0)).toBe("—");
   });

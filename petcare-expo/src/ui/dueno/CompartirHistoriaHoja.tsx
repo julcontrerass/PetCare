@@ -105,7 +105,7 @@ export function CompartirHistoriaHoja({ mascotaId, mascota, armar, alCerrar }: {
           <View style={estilos.qr} accessible accessibilityLabel={`Código QR con el enlace a la historia de ${mascota}`}>
             <QRCode value={enlace} size={190} color={Colores.brandNavy} backgroundColor={Colores.white} />
           </View>
-          <Texto variante="chico" tamano={12} centrado selectable style={{ marginTop: 10 }}>{enlace}</Texto>
+          <Texto variante="chico" tamano={12} centrado selectable style={[{ marginTop: 10, alignSelf: "stretch" }, estilos.enlace]}>{enlace}</Texto>
           <Texto variante="chico" tamano={12.5} centrado>{textoVence(nuevo.vence_at)}</Texto>
           <View style={estilos.acciones}>
             <Boton titulo="Copiar" icono="copiar" variante="secundario" alto={44} estilo={{ flex: 1 }}
@@ -148,6 +148,8 @@ export function CompartirHistoriaHoja({ mascotaId, mascota, armar, alCerrar }: {
 }
 
 const estilos = StyleSheet.create({
+  // La dirección es una sola palabra larga: en la web se parte en cualquier letra para que no se salga de la tarjeta
+  enlace: Platform.OS === "web" ? ({ wordBreak: "break-all" } as object) : {},
   qr: { padding: 12, borderRadius: 16, backgroundColor: Colores.white, borderWidth: 1, borderColor: Colores.dividerLight },
   acciones: { flexDirection: "row", gap: 10, marginTop: 14, alignSelf: "stretch" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
