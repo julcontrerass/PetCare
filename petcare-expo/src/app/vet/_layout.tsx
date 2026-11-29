@@ -20,6 +20,8 @@ export default function LayoutVet() {
         <Stack.Screen name="solicitudes" />
         <Stack.Screen name="vacunas-pendientes" />
         <Stack.Screen name="ventas" />
+        <Stack.Screen name="estadisticas" />
+        <Stack.Screen name="internacion" />
       </Stack>
     </MarcoConMenu>
   );

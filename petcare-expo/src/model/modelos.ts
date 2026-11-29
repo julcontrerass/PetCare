@@ -245,6 +245,8 @@ export class VeterinarioAcceso {
   readonly duraciones: Record<string, number>;
   /** Lugares donde atiende, el principal primero. */
   readonly sedes: SedeVet[];
+  /** Teléfono de contacto que cargó en su perfil. */
+  readonly telefono: string | null;
   /** Último día del permiso; null si no vence. */
   venceEl: LocalDate | null = null;
   /** True si el permiso existía pero ya venció (el veterinario dejó de ver las fichas). */
@@ -268,6 +270,7 @@ export class VeterinarioAcceso {
       tiposAnimales?: string[];
       duraciones?: Record<string, number>;
       sedes?: SedeVet[];
+      telefono?: string | null;
     } = {},
   ) {
     this.nombre = nombre;
@@ -286,6 +289,7 @@ export class VeterinarioAcceso {
     this.tiposAnimales = opciones.tiposAnimales ?? [...TiposMascota.TODOS];
     this.duraciones = opciones.duraciones ?? {};
     this.sedes = opciones.sedes ?? [];
+    this.telefono = opciones.telefono ?? null;
   }
 
   /** El lugar con ese id; si no se indica (o ya no existe) el principal. */

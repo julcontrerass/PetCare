@@ -29,6 +29,7 @@ import { PantallaBase } from "../common/PantallaBase";
 import { VeterinariasHoja } from "../common/VeterinariasHoja";
 import { ClinicasRepo } from "../../data/repositorio/clinicasRepo";
 import { Tarjeta } from "../common/Tarjeta";
+import { DialogoMultiple } from "../veterinario/DialogosPerfilVet";
 import { TarjetaPermiso } from "../common/TarjetaPermiso";
 import { Texto } from "../common/Texto";
 import { Colores, sombra } from "../common/tema";
@@ -105,6 +106,7 @@ export default function PerfilPantalla() {
   const [hojaAjuste, setHojaAjuste] = useState(false);
   const [aRecortar, setARecortar] = useState<string | null>(null);
   const [hojaPassword, setHojaPassword] = useState(false);
+  const [hojaRecordatorios, setHojaRecordatorios] = useState(false);
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [confirmar, setConfirmar] = useState("");
@@ -324,6 +326,7 @@ export default function PerfilPantalla() {
         {modo ? <FilaCuenta icono="veterinario" texto={modo.texto} alTocar={modo.alTocar} divisor /> : null}
         <FilaCuenta icono="candado" texto="Cambiar contraseña" alTocar={abrirPassword} divisor />
         <FilaCuenta icono="medico" texto="Veterinarios con acceso" alTocar={() => NavDueno.irAVeterinarios()} divisor />
+        <FilaCuenta icono="notificacion" texto="Recordatorios" alTocar={() => setHojaRecordatorios(true)} divisor />
         {/* Las veterinarias donde trabaja (o sus invitaciones); si lleva una, la registra desde acá */}
         <FilaCuenta
           icono="sede" texto={ClinicasRepo.activas.length > 0 || ClinicasRepo.invitaciones.length > 0 ? "Mis veterinarias" : "Registrar mi veterinaria"}
@@ -338,6 +341,18 @@ export default function PerfilPantalla() {
         titulo="Cerrar sesión" variante="peligroContorno" icono="salir" alto={54} estilo={{ marginTop: 22, borderWidth: 1.5 }}
         onPress={() => NavDueno.cerrarSesion()}
       />
+      {hojaRecordatorios ? (
+        <DialogoMultiple
+          titulo="Recordatorios de turnos y vacunas"
+          opciones={["Avisos en la app", "Por correo (el día antes del turno y una semana antes de cada dosis)"]}
+          marcadas={[DuenoRepo.recordatorio("recordatorios"), DuenoRepo.recordatorio("recordatorios_correo")]}
+          alCerrar={() => setHojaRecordatorios(false)}
+          alGuardar={([enLaApp, porCorreo]) => {
+            DuenoRepo.guardarRecordatorios(enLaApp, porCorreo);
+            Avisos.mostrar("Preferencias guardadas");
+          }}
+        />
+      ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mi cuenta" onPress={() => BajaDeCuenta.confirmar()} style={[estilos.eliminar, cursorTocable]}>
         <Texto variante="cuerpo" tamano={14} centrado>Eliminar mi cuenta</Texto>
       </Pressable>

@@ -897,3 +897,94 @@ export interface NuevoRecordatorioDto {
   hora?: string | null;
   nota?: string | null;
 }
+
+/** Estadísticas del veterinario entre dos fechas (rpc estadisticas_veterinario). */
+export interface EstadisticasVetDto {
+  turnos: number;
+  completados: number;
+  cancelados: number;
+  cancelados_por_dueno: number;
+  /** Turnos que ya pasaron y quedaron pendientes: no se cerraron (o el paciente no vino). */
+  sin_cerrar: number;
+  proximos: number;
+  pacientes: number;
+  pacientes_nuevos: number;
+  minutos_atendidos: number;
+  por_mes: { mes: string; completados: number; cancelados: number }[];
+  servicios: { servicio: string; cantidad: number }[];
+  /** 1 = lunes ... 7 = domingo. */
+  por_dia: { dia: number; cantidad: number }[];
+  por_hora: { hora: number; cantidad: number }[];
+  ventas: { cantidad: number; total: number };
+}
+
+export type EstadoGeneralInternacion = "mejor" | "estable" | "peor" | "critico";
+
+/** Un control de una mascota internada o en guardería. */
+export interface ControlInternacionDto {
+  id: string;
+  registrado_at: string;
+  registrado_por: string | null;
+  temperatura: number | null;
+  frecuencia_cardiaca: number | null;
+  frecuencia_respiratoria: number | null;
+  comio: "si" | "poco" | "no" | null;
+  estado_general: EstadoGeneralInternacion;
+  medicacion: string | null;
+  nota: string | null;
+}
+
+/** Una internación o estadía en guardería, con sus controles (el más nuevo primero). */
+export interface InternacionDto {
+  id: string;
+  mascota_id: string;
+  mascota: string;
+  tipo_mascota: string | null;
+  foto_path: string | null;
+  veterinario_id: string;
+  veterinario: string | null;
+  lugar: string | null;
+  tipo: "internacion" | "guarderia";
+  motivo: string;
+  indicaciones: string | null;
+  ingreso_at: string;
+  alta_prevista: string | null;
+  alta_at: string | null;
+  nota_alta: string | null;
+  controles: ControlInternacionDto[];
+}
+
+export interface NuevaInternacionDto {
+  mascota_id: string;
+  tipo: "internacion" | "guarderia";
+  motivo: string;
+  indicaciones: string | null;
+  alta_prevista: string | null;
+  sede_id: string | null;
+}
+
+export interface NuevoControlInternacionDto {
+  temperatura: number | null;
+  frecuencia_cardiaca: number | null;
+  frecuencia_respiratoria: number | null;
+  comio: "si" | "poco" | "no" | null;
+  estado_general: EstadoGeneralInternacion;
+  medicacion: string | null;
+  nota: string | null;
+}
+
+/** Un enlace activo a la historia clínica compartida. */
+export interface HistoriaCompartidaDto {
+  id: string;
+  token: string;
+  vence_at: string;
+  vistas?: number;
+  created_at?: string;
+}
+
+/** Lo que ve quien abre el enlace: la copia de la historia que guardó el dueño. */
+export interface HistoriaPublicaDto {
+  contenido: JsonObject;
+  vence_at: string;
+  creada_at: string;
+}

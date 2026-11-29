@@ -198,6 +198,8 @@ class AvisosDelSistemaImpl {
         (a) => !a.leida && segundosEntre(Fechas.instante(a.created_at), ahora) <= ANTIGUEDAD_MAXIMA_SEGUNDOS,
       );
       for (const aviso of recientes) {
+        // Los recordatorios del servidor ya los programó el teléfono (también sin conexión): no se repiten
+        if (aviso.tipo === "recordatorio" && !esWeb) continue;
         if (this.enPrimerPlano()) {
           this.alAvisarEnPantalla?.(`${aviso.titulo}: ${aviso.mensaje}`);
         } else {

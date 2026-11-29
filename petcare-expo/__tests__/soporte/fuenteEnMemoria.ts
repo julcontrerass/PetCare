@@ -6,7 +6,8 @@ import type {
   NuevaMascotaDto, NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto,
   NuevoRecordatorioDto, NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto,
   RegistroSaludDto, RutaDto, SedeDto, SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto, VeterinarioDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto,
+  EstadisticasVetDto, InternacionDto, NuevaInternacionDto, NuevoControlInternacionDto, HistoriaCompartidaDto, HistoriaPublicaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
   EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "../../src/data/remoto/dtos";
 import { lugaresDe, normalizarPerfil, normalizarVeterinario } from "../../src/data/remoto/dtos";
@@ -234,6 +235,82 @@ export class FuenteEnMemoria extends FuenteBase {
         }),
       );
     }
+  }
+
+  /** Lo que devuelve estadisticas_veterinario en las pruebas. */
+  estadisticas: EstadisticasVetDto | null = null;
+
+  override async estadisticasVeterinario(desde: string, hasta: string): Promise<EstadisticasVetDto> {
+    this.llamadas.push(`estadisticas:${desde}:${hasta}`);
+    return this.estadisticas ?? super.estadisticasVeterinario(desde, hasta);
+  }
+
+  // ---------- Internación (como internacion_y_guarderia.sql, sin los permisos) ----------
+  internaciones: InternacionDto[] = [];
+
+  override async internacionesAbiertas(): Promise<InternacionDto[]> {
+    return structuredClone(this.internaciones.filter((i) => i.alta_at == null));
+  }
+
+  override async internacionesDeMascota(mascotaId: string): Promise<InternacionDto[]> {
+    return structuredClone(this.internaciones.filter((i) => i.mascota_id === mascotaId));
+  }
+
+  override async internar(d: NuevaInternacionDto): Promise<string> {
+    this.llamadas.push(`internar:${d.mascota_id}:${d.tipo}`);
+    if (this.internaciones.some((i) => i.mascota_id === d.mascota_id && i.alta_at == null)) {
+      throw new Error("La mascota ya está internada o en guardería");
+    }
+    const id = `int-${this.internaciones.length + 1}`;
+    const mascota = this.mascotas.find((m) => m.id === d.mascota_id);
+    this.internaciones.push({
+      id, mascota_id: d.mascota_id, mascota: mascota?.nombre ?? "", tipo_mascota: mascota?.tipo ?? null, foto_path: null,
+      veterinario_id: this.yo.id, veterinario: this.yo.nombre, lugar: null, tipo: d.tipo, motivo: d.motivo, indicaciones: d.indicaciones,
+      ingreso_at: "2026-11-28T12:00:00Z", alta_prevista: d.alta_prevista, alta_at: null, nota_alta: null, controles: [],
+    });
+    return id;
+  }
+
+  override async registrarControlInternacion(id: string, c: NuevoControlInternacionDto): Promise<void> {
+    this.llamadas.push(`controlInternacion:${id}:${c.estado_general}`);
+    const i = this.internaciones.find((x) => x.id === id && x.alta_at == null);
+    if (!i) throw new Error("La internación ya terminó o no existe");
+    i.controles.unshift({ id: `ctl-${i.controles.length + 1}`, registrado_at: "2026-11-28T13:00:00Z", registrado_por: this.yo.nombre, ...c });
+  }
+
+  override async darAltaInternacion(id: string, nota: string | null): Promise<void> {
+    this.llamadas.push(`altaInternacion:${id}`);
+    const i = this.internaciones.find((x) => x.id === id && x.alta_at == null);
+    if (!i) throw new Error("La internación ya terminó o no existe");
+    i.alta_at = "2026-11-28T18:00:00Z";
+    i.nota_alta = nota;
+  }
+
+  // ---------- Historia compartida ----------
+  historiasGuardadas: (HistoriaCompartidaDto & { mascota_id: string; contenido: JsonObject; revocada: boolean })[] = [];
+
+  override async compartirHistoria(mascotaId: string, contenido: JsonObject, horas: number): Promise<HistoriaCompartidaDto> {
+    this.llamadas.push(`compartirHistoria:${mascotaId}:${horas}`);
+    const n = this.historiasGuardadas.length + 1;
+    const h = { id: `hc-${n}`, token: String(n).padStart(64, "a"), vence_at: "2026-12-05T12:00:00Z", vistas: 0, created_at: "2026-11-28T12:00:00Z", mascota_id: mascotaId, contenido, revocada: false };
+    this.historiasGuardadas.push(h);
+    return { id: h.id, token: h.token, vence_at: h.vence_at };
+  }
+
+  override async historiasCompartidas(mascotaId: string): Promise<HistoriaCompartidaDto[]> {
+    return this.historiasGuardadas.filter((h) => h.mascota_id === mascotaId && !h.revocada)
+      .map(({ id, token, vence_at, vistas, created_at }) => ({ id, token, vence_at, vistas, created_at }));
+  }
+
+  override async revocarHistoriaCompartida(id: string): Promise<void> {
+    this.llamadas.push(`revocarHistoria:${id}`);
+    const h = this.historiasGuardadas.find((x) => x.id === id);
+    if (h) h.revocada = true;
+  }
+
+  override async verHistoriaCompartida(token: string): Promise<HistoriaPublicaDto | null> {
+    const h = this.historiasGuardadas.find((x) => x.token === token && !x.revocada);
+    return h ? { contenido: h.contenido, vence_at: h.vence_at, creada_at: h.created_at ?? "" } : null;
   }
 
   /** Lo que "encuentra Google" en las pruebas; null = la búsqueda en el mapa no está configurada. */

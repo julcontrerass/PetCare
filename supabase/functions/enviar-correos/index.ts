@@ -1,4 +1,5 @@
-// Manda por correo los avisos de la cola (public.correos_cola): cuenta aprobada, rechazada, suspendida, reactivada o en revision.
+// Manda por correo los avisos de la cola (public.correos_cola): cuenta aprobada, rechazada, suspendida, reactivada o en revision,
+// y los recordatorios al dueño (turno de mañana, vacuna o desparasitación en una semana), que traen su asunto y su texto.
 // No recibe datos: solo vacia la cola, asi que llamarla de mas no hace nada raro.
 // Configuracion (Edge Functions > Secrets):
 //   RESEND_API_KEY  clave de Resend (opcion 1), con MAIL_FROM = "PetCare <aviso@tu-dominio>" si ya verificaste un dominio
@@ -19,10 +20,12 @@ const MAIL_FROM = Deno.env.get("MAIL_FROM") ??
 type Fila = {
   id: string;
   destinatario: string;
-  tipo: "aprobada" | "rechazada" | "suspendida" | "reactivada" | "revision";
+  tipo: "aprobada" | "rechazada" | "suspendida" | "reactivada" | "revision" | "recordatorio";
   nombre: string | null;
   motivo: string | null;
   como_rol: boolean;
+  asunto: string | null;
+  cuerpo: string | null;
 };
 
 function escapar(t: string) {
@@ -54,6 +57,10 @@ function plantilla(f: Fila) {
     case "reactivada":
       asunto = "PetCare: tu cuenta fue reactivada";
       cuerpo = `El administrador reactivó ${que}. Ya podés volver a usar PetCare.`;
+      break;
+    case "recordatorio":
+      asunto = f.asunto ?? "PetCare: recordatorio";
+      cuerpo = `${f.cuerpo ?? ""} Si no querés recibir estos correos, apagalos desde tu perfil en PetCare.`;
       break;
     case "revision":
       asunto = "PetCare: tu cuenta está en revisión";

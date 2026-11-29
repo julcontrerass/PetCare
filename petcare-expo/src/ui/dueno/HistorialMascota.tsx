@@ -1,7 +1,7 @@
 /*
  * Migrado de DetalleMascotaPantalla.kt (pestaña "Historial") + HistorialAdapter.kt + pantalla_mascota_historial.xml +
  * item_historial_clinico.xml: línea de tiempo de los turnos de la mascota, con buscador y filtros, y la historia
- * clínica completa en PDF para compartir.
+ * clínica completa para compartir en PDF o con un enlace y un QR que vencen.
  */
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -25,6 +25,7 @@ import { FotoVetEvento } from "./ComponentesHome";
 import { EstadoDueno } from "./estadoDueno";
 import { useEventosDialogos } from "./EventosDialogos";
 import { NavDueno } from "./navegacionDueno";
+import { CompartirHistoriaHoja } from "./CompartirHistoriaHoja";
 
 interface ItemHistorial {
   clave: string;
@@ -88,19 +89,25 @@ export function HistorialMascota({ mascota }: { mascota: Mascota }) {
   }
 
   const [armando, setArmando] = useState(false);
-  /** Arma la historia clínica (carnet, recetas y turnos completados) y abre el selector para compartirla. */
+  const [hojaEnlace, setHojaEnlace] = useState(false);
+  /** La historia clínica (carnet, recetas y turnos completados) y los datos del paciente, al día. */
+  const armarHistoria = async () => {
+    if (!SaludRepo.registros.some((r) => r.mascotaId === mascota.id)) await SaludRepo.cargarComoDueno().catch(() => {});
+    const historia = historiaDelDueno(
+      SaludRepo.registros.filter((r) => r.mascotaId === mascota.id), DuenoRepo.recetasDe(mascota.id), DuenoRepo.eventosDeMascota(mascota.nombre),
+    );
+    const paciente = crearDatosPaciente({
+      nombre: mascota.nombre, especie: mascota.tipo, raza: mascota.raza, sexo: mascota.sexo ?? "", edad: mascota.edadTexto() ?? "",
+      peso: mascota.tienePesoValido ? mascota.peso : "", microchip: mascota.microchip === "Sin datos" ? "" : mascota.microchip,
+      propietario: DuenoRepo.perfil.nombre,
+    });
+    return { paciente, historia };
+  };
+  /** Arma la historia clínica y abre el selector para compartirla en PDF. */
   const compartirHistoria = async () => {
     setArmando(true);
     try {
-      if (!SaludRepo.registros.some((r) => r.mascotaId === mascota.id)) await SaludRepo.cargarComoDueno().catch(() => {});
-      const historia = historiaDelDueno(
-        SaludRepo.registros.filter((r) => r.mascotaId === mascota.id), DuenoRepo.recetasDe(mascota.id), DuenoRepo.eventosDeMascota(mascota.nombre),
-      );
-      const paciente = crearDatosPaciente({
-        nombre: mascota.nombre, especie: mascota.tipo, raza: mascota.raza, sexo: mascota.sexo ?? "", edad: mascota.edadTexto() ?? "",
-        peso: mascota.tienePesoValido ? mascota.peso : "", microchip: mascota.microchip === "Sin datos" ? "" : mascota.microchip,
-        propietario: DuenoRepo.perfil.nombre,
-      });
+      const { paciente, historia } = await armarHistoria();
       const archivo = await DocumentosPdf.historiaClinica(null, paciente, LocalDate.now(), historia);
       await DocumentosPdf.compartir(archivo, `Historia clínica de ${mascota.nombre}`);
     } catch (e) {
@@ -116,6 +123,10 @@ export function HistorialMascota({ mascota }: { mascota: Mascota }) {
         <Boton
           titulo="Compartir historia clínica (PDF)" icono="pdf" variante="secundario" alto={46} cargando={armando}
           estilo={{ marginBottom: 8 }} onPress={() => void compartirHistoria()}
+        />
+        <Boton
+          titulo="Compartir con enlace o QR" icono="enlace" variante="secundario" alto={46}
+          estilo={{ marginBottom: 8 }} onPress={() => setHojaEnlace(true)}
         />
         <FiltroLineaTiempo filtro={filtro} tipos={categorias} />
         <View style={{ marginTop: 8 }}>
@@ -133,6 +144,9 @@ export function HistorialMascota({ mascota }: { mascota: Mascota }) {
         onPress={() => eventosUi.elegirParaEditar(mascota.nombre)}
       />
       {eventosUi.dialogos}
+      {hojaEnlace ? (
+        <CompartirHistoriaHoja mascotaId={mascota.id} mascota={mascota.nombre} armar={armarHistoria} alCerrar={() => setHojaEnlace(false)} />
+      ) : null}
     </View>
   );
 }

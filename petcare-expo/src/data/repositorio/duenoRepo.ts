@@ -12,6 +12,7 @@ import {
 } from "../../model/tomas";
 import { Servicios } from "../servicios";
 import { CuentaActual } from "../cuentaActual";
+import { Sesion } from "../sesion";
 import { prescripcionDeDto, signosVacios, TEXTO_COMIDA } from "../../model/clinica";
 import type { Prescripcion, SignosVitales } from "../../model/clinica";
 import {
@@ -23,6 +24,7 @@ import { TiposMascota } from "../../model/tiposMascota";
 import { pisaPausa } from "../../model/bloqueos";
 import { Fechas } from "../../util/fechas";
 import { distanciaKm, type Punto } from "../../util/geo";
+import { estadoAhora } from "../../model/abiertoAhora";
 import { LocalDate, LocalDateTime, Reloj, YearMonth } from "../../util/tiempo";
 import { Imagenes } from "../imagenes";
 import { ArchivosRepo } from "./archivosRepo";
@@ -77,6 +79,15 @@ export interface LugarDeTurno {
   atienden: { vet: VeterinarioAcceso; sede: SedeVet }[];
   /** Qué tan lejos queda del dueño (el más cercano de sus lugares marcados en el mapa); null sin ubicación. */
   distanciaKm: number | null;
+}
+
+/** Un lugar para una urgencia: si está abierto ahora, cómo llamar y adónde ir. */
+export interface LugarDeUrgencia extends LugarDeTurno {
+  abierto: boolean;
+  /** "Abierto · cierra 18:00 hs", "Cerrado · abre mañana 09:00 hs". */
+  estado: string;
+  /** "lat,lng" del pin o la dirección, para "Cómo llegar"; null si no hay ninguno. */
+  destino: string | null;
 }
 
 /** Qué tan lejos queda ese lugar del punto; null si el lugar no está marcado en el mapa o no hay punto. */
@@ -589,6 +600,7 @@ class DuenoRepoImpl {
           : [...new Set(TiposMascota.TODOS)],
         duraciones: datos?.duraciones ?? {},
         sedes,
+        telefono: p.telefono ?? null,
       },
     );
   }
@@ -683,6 +695,23 @@ class DuenoRepoImpl {
         telefono: vacioONull(telefono),
         direccion: vacioONull(direccion),
       });
+    });
+  }
+
+  /**
+   * Los recordatorios que manda el servidor (turnos, vacunas y desparasitaciones): en la app y por correo. Lo que no
+   * está cargado está activado. Se guardan junto a las demás preferencias de la cuenta, sin pisarlas.
+   */
+  recordatorio(clave: "recordatorios" | "recordatorios_correo"): boolean {
+    return Sesion.perfil?.preferencias?.[clave] !== false;
+  }
+
+  guardarRecordatorios(enLaApp: boolean, porCorreo: boolean): void {
+    const perfil = Sesion.perfil;
+    const preferencias = { ...(perfil?.preferencias ?? {}), recordatorios: enLaApp, recordatorios_correo: porCorreo };
+    if (perfil) perfil.preferencias = preferencias;
+    void Servicios.escribir({ alFallar: this.recargarSiFalla }, async () => {
+      await Servicios.fuente.actualizarPerfil({ preferencias });
     });
   }
 
@@ -1068,6 +1097,27 @@ class DuenoRepoImpl {
       }
     }
     return porCercania([...grupos.values()], (l) => l.distanciaKm, (l) => l.nombre);
+  }
+
+  /**
+   * Para una urgencia: todos los lugares donde atiende algún veterinario, con si están abiertos ahora (alguno de sus
+   * veterinarios en su horario) y un teléfono (el de la veterinaria o, si no tiene, el del veterinario). Primero los
+   * abiertos y, dentro de cada grupo, lo más cercano.
+   */
+  lugaresDeUrgencia(origen: Punto | null, ahora: LocalDateTime = LocalDateTime.now()): LugarDeUrgencia[] {
+    const lugares = this.lugaresParaTurno(null, null, origen).map((l) => {
+      const estados = l.atienden.map((a) => estadoAhora(a.sede, ahora));
+      const abierto = estados.find((e) => e.abierto) ?? null;
+      const conPin = l.atienden.find((a) => a.sede.latitud != null && a.sede.longitud != null)?.sede ?? null;
+      return {
+        ...l,
+        abierto: !!abierto,
+        estado: (abierto ?? estados[0])?.texto ?? "Cerrado",
+        telefono: l.telefono ?? l.atienden.map((a) => a.vet.telefono).find((t) => !!t?.trim()) ?? null,
+        destino: conPin ? `${conPin.latitud},${conPin.longitud}` : l.direccion.trim() || null,
+      };
+    });
+    return [...lugares.filter((l) => l.abierto), ...lugares.filter((l) => !l.abierto)];
   }
 
   /** Los lugares del veterinario donde se atiende ese servicio (sin lugares propios, el de siempre). */

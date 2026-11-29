@@ -65,6 +65,8 @@ function opcionesVet(abrirEquipo: () => void): OpcionMas[] {
     { clave: "solicitudes", texto: "Solicitudes de acceso", icono: "llave", accion: () => NavVet.solicitudes() },
     { clave: "vacunas", texto: "Vacunas a recordar", icono: "vacuna", accion: () => NavVet.vacunasPendientes() },
   ];
+  lista.push({ clave: "internacion", texto: "Internación y guardería", icono: "botiquin", accion: () => NavVet.irAInternacion() });
+  lista.push({ clave: "estadisticas", texto: "Estadísticas", icono: "actividad", accion: () => NavVet.irAEstadisticas() });
   if (ComercioRepo.veterinarias.length > 0) lista.push({ clave: "ventas", texto: "Ventas", icono: "grafico", accion: () => NavVet.irAVentas() });
   lista.push({ clave: "equipo", texto: "Mis veterinarias y equipo", icono: "sede", accion: abrirEquipo });
   if (Sesion.rolesDisponibles.includes("RECEPCIONISTA")) lista.push({ clave: "modo-recepcion", texto: "Pasar al modo veterinaria", icono: "personas", accion: () => void ModoDeUso.cambiar("RECEPCIONISTA") });
@@ -110,6 +112,9 @@ export function BarraVet({ seleccionada, alElegir, alAgregar }: BarraVetProps) {
   );
 }
 
+/** Secciones del menú lateral fuera de las pestañas. */
+const OTRAS_VET = ["ventas", "estadisticas", "internacion"];
+
 /** Sección de una ruta del veterinario: la pestaña, "ventas" o el nombre de una pantalla que se abre encima. */
 export function seccionLateralVet(ruta: string): string {
   const primero = ruta.replace(/^\/vet\/?/, "").split("/")[0] ?? "";
@@ -122,7 +127,7 @@ export function MenuLateralVet({ ruta }: { ruta: string }) {
   useDatos();
   const seccion = seccionLateralVet(ruta);
   // La ficha de un paciente, un turno o una consulta nueva se abren encima: queda marcada la sección de la que se vino
-  const actual = useSeccionMarcada(seccion, [...SOLAPAS.map((s) => s.seccion as string), "ventas"].includes(seccion), "inicio");
+  const actual = useSeccionMarcada(seccion, [...SOLAPAS.map((s) => s.seccion as string), ...OTRAS_VET].includes(seccion), "inicio");
   const ir: Record<SeccionVet, () => void> = {
     inicio: () => NavVet.irAInicio(),
     pacientes: () => NavVet.irAPacientes(),
@@ -139,9 +144,13 @@ export function MenuLateralVet({ ruta }: { ruta: string }) {
         activo: actual === s.seccion,
         alTocar: ir[s.seccion],
       }))}
-      otras={ComercioRepo.veterinarias.length > 0
-        ? [{ clave: "ventas", texto: "Ventas", icono: "grafico", activo: actual === "ventas", alTocar: () => NavVet.irAVentas() }]
-        : undefined}
+      otras={[
+        { clave: "internacion", texto: "Internación", icono: "botiquin", activo: actual === "internacion", alTocar: () => NavVet.irAInternacion() },
+        { clave: "estadisticas", texto: "Estadísticas", icono: "actividad", activo: actual === "estadisticas", alTocar: () => NavVet.irAEstadisticas() },
+        ...(ComercioRepo.veterinarias.length > 0
+          ? [{ clave: "ventas", texto: "Ventas", icono: "grafico" as const, activo: actual === "ventas", alTocar: () => NavVet.irAVentas() }]
+          : []),
+      ]}
       alCerrarSesion={() => NavVet.cerrarSesion()}
     />
   );

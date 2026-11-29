@@ -15,6 +15,7 @@ import { Icono, type NombreIcono } from "../common/Icono";
 import { ImagenRemota } from "../common/ImagenRemota";
 import { Insignia } from "../common/Insignia";
 import { PantallaBase } from "../common/PantallaBase";
+import { Tarjeta } from "../common/Tarjeta";
 import { Colores, sombra } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { Grilla } from "../common/Grilla";
@@ -152,6 +153,17 @@ export default function HomePantalla() {
         <Acceso icono="documento" color={Colores.accentOrange} texto="Documentos" alTocar={() => NavDueno.abrirCarnet()} />
       </View>
 
+      <Tarjeta relleno={14} onPress={() => NavDueno.irAUrgencias()} accessibilityLabel="Urgencias: veterinarias abiertas ahora" estilo={estilos.urgencia}>
+        <View style={estilos.urgenciaFila}>
+          <View style={estilos.urgenciaIcono}><Icono nombre="pulso" tamano={22} color={Colores.dangerRed} /></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Texto variante="cuerpo" peso="bold">¿Es una urgencia?</Texto>
+            <Texto variante="chico" tamano={12.5}>Veterinarias abiertas ahora, las más cercanas primero</Texto>
+          </View>
+          <Icono nombre="chevronDerecha" tamano={22} color={Colores.textGray} />
+        </View>
+      </Tarjeta>
+
       <TituloSeccion titulo="Mis mascotas" accion="Ver todas" alAccion={() => NavDueno.irAMascotas()} estilo={{ marginTop: 22 }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={estilos.fila} contentContainerStyle={estilos.filaContenido}>
         {mascotas.map((m) => <TarjetaMascota key={m.id} mascota={m} />)}
@@ -220,6 +232,9 @@ export default function HomePantalla() {
 }
 
 const estilos = StyleSheet.create({
+  urgencia: { marginTop: 16, borderWidth: 1, borderColor: Colores.lightRed },
+  urgenciaFila: { flexDirection: "row", alignItems: "center", gap: 12 },
+  urgenciaIcono: { width: 42, height: 42, borderRadius: 12, backgroundColor: Colores.lightRed, alignItems: "center", justifyContent: "center" },
   contenido: { paddingTop: 20 },
   encabezado: { flexDirection: "row", alignItems: "center" },
   campana: { width: 42, height: 42, borderRadius: 21, backgroundColor: Colores.white, alignItems: "center", justifyContent: "center", marginRight: 12, ...sombra(1) },

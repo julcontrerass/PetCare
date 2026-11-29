@@ -9,7 +9,8 @@ import type {
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
   SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto,
+  EstadisticasVetDto, InternacionDto, NuevaInternacionDto, NuevoControlInternacionDto, HistoriaCompartidaDto, HistoriaPublicaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "./dtos";
 import { normalizarPerfil } from "./dtos";
 import type { ItemCatalogo } from "../catalogoMedico";
@@ -285,6 +286,52 @@ export class SupabaseFuente implements FuenteDatos {
 
   async veterinariasParaTurnos(): Promise<VeterinariaParaTurnoDto[]> {
     return ok(await this.cliente.rpc("veterinarias_para_turnos")) as VeterinariaParaTurnoDto[];
+  }
+
+  async estadisticasVeterinario(desde: string, hasta: string): Promise<EstadisticasVetDto> {
+    return ok(await this.cliente.rpc("estadisticas_veterinario", { p_desde: desde, p_hasta: hasta })) as EstadisticasVetDto;
+  }
+
+  async internacionesAbiertas(): Promise<InternacionDto[]> {
+    return (ok(await this.cliente.rpc("internaciones_abiertas")) ?? []) as InternacionDto[];
+  }
+
+  async internacionesDeMascota(mascotaId: string): Promise<InternacionDto[]> {
+    return (ok(await this.cliente.rpc("internaciones_de_mascota", { p_mascota: mascotaId })) ?? []) as InternacionDto[];
+  }
+
+  async internar(d: NuevaInternacionDto): Promise<string> {
+    return ok(await this.cliente.rpc("internar", {
+      p_mascota: d.mascota_id, p_tipo: d.tipo, p_motivo: d.motivo, p_indicaciones: d.indicaciones, p_alta_prevista: d.alta_prevista, p_sede: d.sede_id,
+    })) as string;
+  }
+
+  async registrarControlInternacion(internacionId: string, c: NuevoControlInternacionDto): Promise<void> {
+    vacio(await this.cliente.rpc("registrar_control_internacion", {
+      p_internacion: internacionId, p_temperatura: c.temperatura, p_fc: c.frecuencia_cardiaca, p_fr: c.frecuencia_respiratoria,
+      p_comio: c.comio, p_estado: c.estado_general, p_medicacion: c.medicacion, p_nota: c.nota,
+    }));
+  }
+
+  async darAltaInternacion(internacionId: string, nota: string | null): Promise<void> {
+    vacio(await this.cliente.rpc("dar_alta_internacion", { p_internacion: internacionId, p_nota: nota }));
+  }
+
+  async compartirHistoria(mascotaId: string, contenido: JsonObject, horas: number): Promise<HistoriaCompartidaDto> {
+    const filas = ok(await this.cliente.rpc("compartir_historia", { p_mascota: mascotaId, p_contenido: contenido, p_horas: horas })) as HistoriaCompartidaDto[];
+    return filas[0];
+  }
+
+  async historiasCompartidas(mascotaId: string): Promise<HistoriaCompartidaDto[]> {
+    return (ok(await this.cliente.rpc("historias_compartidas_de", { p_mascota: mascotaId })) ?? []) as HistoriaCompartidaDto[];
+  }
+
+  async revocarHistoriaCompartida(id: string): Promise<void> {
+    vacio(await this.cliente.rpc("revocar_historia_compartida", { p_id: id }));
+  }
+
+  async verHistoriaCompartida(token: string): Promise<HistoriaPublicaDto | null> {
+    return (ok(await this.cliente.rpc("ver_historia_compartida", { p_token: token })) ?? null) as HistoriaPublicaDto | null;
   }
 
   async ubicarDireccion(direccion: string): Promise<UbicacionEncontradaDto[] | null> {

@@ -18,6 +18,7 @@ import { Texto } from "../common/Texto";
 import { cursorTocable } from "../common/Web";
 import { iconoDeTipo } from "./ComponentesHome";
 import { NavDueno } from "./navegacionDueno";
+import { InternacionMascota } from "./InternacionMascota";
 import { proximoEventoTexto } from "./MascotasPantalla";
 
 function Estadistica({ icono, valor, etiqueta }: { icono: NombreIcono; valor: string; etiqueta: string }) {
@@ -99,6 +100,8 @@ export function InfoMascota({ mascota: m, alCambiarFoto, alEditar, alCambiarEsta
         <Estadistica icono="peso" valor={m.tienePesoValido ? m.peso : "—"} etiqueta="Peso" />
         <Estadistica icono="perro" valor={m.sexo ?? "—"} etiqueta="Sexo" />
       </View>
+
+      <InternacionMascota mascotaId={m.id} />
 
       <View style={[estilos.tarjeta, { padding: 16 }]}>
         <View style={estilos.saludTitulo}>

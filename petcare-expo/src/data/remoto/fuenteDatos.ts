@@ -1,6 +1,7 @@
 import type {
   AccesoDto, AccesoHistorialDto, ActividadDto, ArchivoDto, BloqueoAfectadoDto, BloqueoDto,
-  MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
+  MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto,
+  EstadisticasVetDto, InternacionDto, NuevaInternacionDto, NuevoControlInternacionDto, HistoriaCompartidaDto, HistoriaPublicaDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
   EstudioTurnoDto, HoraOcupadaDto, InformeDto, InvitacionCoduenoDto, JsonObject, MascotaDto, NotificacionDto, NuevaCuentaDuenoDto, NuevaMascotaDto,
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
@@ -68,6 +69,23 @@ export interface FuenteDatos {
   ubicarDireccion(direccion: string): Promise<UbicacionEncontradaDto[] | null>;
   /** La imagen del mapa centrada en ese punto (data URI), sin marcador; null si no está configurada. */
   mapaUbicacion(latitud: number, longitud: number): Promise<string | null>;
+  /** Estadísticas propias del veterinario entre dos fechas ("AAAA-MM-DD"). */
+  estadisticasVeterinario(desde: string, hasta: string): Promise<EstadisticasVetDto>;
+  // ---------- Internación y guardería ----------
+  /** Las abiertas de las mascotas a las que el veterinario tiene acceso. */
+  internacionesAbiertas(): Promise<InternacionDto[]>;
+  /** Las de una mascota (abierta y anteriores): para el dueño o un veterinario con acceso. */
+  internacionesDeMascota(mascotaId: string): Promise<InternacionDto[]>;
+  internar(datos: NuevaInternacionDto): Promise<string>;
+  registrarControlInternacion(internacionId: string, control: NuevoControlInternacionDto): Promise<void>;
+  darAltaInternacion(internacionId: string, nota: string | null): Promise<void>;
+  // ---------- Historia clínica compartida ----------
+  /** Guarda la copia de la historia y devuelve el enlace (24, 168 o 720 horas). */
+  compartirHistoria(mascotaId: string, contenido: JsonObject, horas: number): Promise<HistoriaCompartidaDto>;
+  historiasCompartidas(mascotaId: string): Promise<HistoriaCompartidaDto[]>;
+  revocarHistoriaCompartida(id: string): Promise<void>;
+  /** Sin sesión: la historia de ese enlace, o null si venció, se cortó o no existe. */
+  verHistoriaCompartida(token: string): Promise<HistoriaPublicaDto | null>;
   // ---------- Stock y ventas ----------
   productos(clinicaId: string): Promise<ProductoDto[]>;
   guardarProducto(clinicaId: string, p: NuevoProductoDto): Promise<string>;
@@ -280,6 +298,21 @@ export class FuenteBase implements FuenteDatos {
   async veterinariasParaTurnos(): Promise<VeterinariaParaTurnoDto[]> { return []; }
   async ubicarDireccion(_d: string): Promise<UbicacionEncontradaDto[] | null> { return null; }
   async mapaUbicacion(_la: number, _lo: number): Promise<string | null> { return null; }
+  async estadisticasVeterinario(_d: string, _h: string): Promise<EstadisticasVetDto> {
+    return {
+      turnos: 0, completados: 0, cancelados: 0, cancelados_por_dueno: 0, sin_cerrar: 0, proximos: 0, pacientes: 0, pacientes_nuevos: 0,
+      minutos_atendidos: 0, por_mes: [], servicios: [], por_dia: [], por_hora: [], ventas: { cantidad: 0, total: 0 },
+    };
+  }
+  async internacionesAbiertas(): Promise<InternacionDto[]> { return []; }
+  async internacionesDeMascota(_m: string): Promise<InternacionDto[]> { return []; }
+  async internar(_d: NuevaInternacionDto): Promise<string> { return ""; }
+  async registrarControlInternacion(_i: string, _c: NuevoControlInternacionDto): Promise<void> {}
+  async darAltaInternacion(_i: string, _n: string | null): Promise<void> {}
+  async compartirHistoria(_m: string, _c: JsonObject, _h: number): Promise<HistoriaCompartidaDto> { return { id: "", token: "", vence_at: "" }; }
+  async historiasCompartidas(_m: string): Promise<HistoriaCompartidaDto[]> { return []; }
+  async revocarHistoriaCompartida(_id: string): Promise<void> {}
+  async verHistoriaCompartida(_t: string): Promise<HistoriaPublicaDto | null> { return null; }
   async productos(_c: string): Promise<ProductoDto[]> { return []; }
   async guardarProducto(_c: string, _p: NuevoProductoDto): Promise<string> { return ""; }
   async registrarIngreso(_p: string, _c: number, _m: string, _v: string | null): Promise<void> {}

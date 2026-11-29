@@ -23,6 +23,7 @@ export const NavDueno = {
     router.push({ pathname: "/dueno/mascota/[id]", params: { id: mascota.id } });
   },
   irARecordatorios() { router.navigate("/dueno/recordatorios"); },
+  irAUrgencias() { router.navigate("/dueno/urgencias"); },
   irACalendario() { router.navigate("/dueno/calendario"); },
   /** Asistente para agendar un evento; [mascota] deja elegida la mascota del primer paso. */
   irANuevoEvento(fecha?: LocalDate | null, mascota?: string | null) {

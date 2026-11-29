@@ -19,6 +19,10 @@ export const NavVet = {
   irAPerfil() { router.navigate("/vet/perfil"); },
   /** Vender en la veterinaria donde atiende (y ver sus ventas). */
   irAVentas() { router.push("/vet/ventas"); },
+  /** Sus números: turnos, pacientes, servicios, días y horarios. */
+  irAEstadisticas() { router.push("/vet/estadisticas"); },
+  /** Pacientes internados o en guardería. */
+  irAInternacion() { router.push("/vet/internacion"); },
   /** AgregarConsultaActivity; [pacienteId] deja elegido el paciente (`EXTRA_PACIENTE_ID`). */
   agregarConsulta(pacienteId?: string | null) {
     router.push(pacienteId ? { pathname: "/vet/consulta-nueva", params: { paciente: pacienteId } } : "/vet/consulta-nueva");
