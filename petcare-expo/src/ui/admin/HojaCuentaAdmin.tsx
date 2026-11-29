@@ -7,7 +7,7 @@ import { Avisos } from "../common/Avisos";
 import { Boton } from "../common/Boton";
 import { HojaInferior } from "../common/HojaInferior";
 import { Texto } from "../common/Texto";
-import { Colores } from "../common/tema";
+import { Colores, Tema, useTema } from "../common/tema";
 import { BotonContorno } from "./BotonContorno";
 import { FilaInfo, TarjetaInfo } from "./FilaInfo";
 
@@ -33,6 +33,7 @@ export function cerrarSesionConfirmando(): void {
 
 /** Cuenta del administrador: correo, resumen de la plataforma y cerrar sesión. */
 export function HojaCuentaAdmin({ visible, alCerrar }: HojaCuentaAdminProps) {
+  useTema();
   const pendientes = AdminRepo.pendientesRevisionCount();
   const textoPendientes = pendientes === 0 ? "Ninguna" : pendientes === 1 ? "1 pendiente" : `${pendientes} pendientes`;
   return (
@@ -64,6 +65,13 @@ export function HojaCuentaAdmin({ visible, alCerrar }: HojaCuentaAdminProps) {
       </TarjetaInfo>
 
       <BotonContorno
+        titulo={Tema.oscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+        icono="notificacion"
+        alto={54}
+        onPress={() => void Tema.alternar()}
+        estilo={estilos.tema}
+      />
+      <BotonContorno
         titulo="Cerrar sesión"
         icono="salir"
         color={Colores.dangerRed}
@@ -93,6 +101,7 @@ const estilos = StyleSheet.create({
   correo: { marginTop: 2 },
   acceso: { marginTop: 10, backgroundColor: "#FFFFFF33", borderRadius: 14, paddingHorizontal: 8, paddingVertical: 4 },
   tarjeta: { marginTop: 16 },
-  cerrarSesion: { marginTop: 18 },
+  tema: { marginTop: 18 },
+  cerrarSesion: { marginTop: 10 },
   volver: { marginTop: 4 },
 });

@@ -13,7 +13,7 @@ import { ModoDeUso } from "../common/ModoDeUso";
 import { PanelMas, type OpcionMas } from "../common/PanelMas";
 import { VeterinariasHoja } from "../common/VeterinariasHoja";
 import { EstadoCascaron } from "./estadoCascaronVet";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, useTema } from "../common/tema";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { useMargenes } from "../common/Margenes";
 import { MenuLateral, useSeccionMarcada } from "../common/MenuLateral";
@@ -73,6 +73,7 @@ function opcionesVet(abrirEquipo: () => void): OpcionMas[] {
 }
 
 export function BarraVet({ seleccionada, alElegir, alAgregar }: BarraVetProps) {
+  useTema();
   const margenes = useMargenes();
   const foco = useFoco();
   const [mas, setMas] = useState(false);
@@ -86,7 +87,7 @@ export function BarraVet({ seleccionada, alElegir, alAgregar }: BarraVetProps) {
   );
   return (
     <View style={estilos.fuera}>
-      <View style={[estilos.barra, { paddingBottom: margenes.bottom }]}>
+      <View style={[estilos.barra, { paddingBottom: margenes.bottom, backgroundColor: Colores.white }]}>
         <View style={estilos.fila}>
           {solapa(a)}
           {solapa(b)}

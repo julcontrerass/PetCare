@@ -10,7 +10,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icono, type NombreIcono } from "./Icono";
 import { Insignia } from "./Insignia";
 import { useMargenes } from "./Margenes";
-import { Colores, sombra } from "./tema";
+import { Colores, Tema, sombra, useTema } from "./tema";
 import { Texto } from "./Texto";
 import { ANCHO_MENU_LATERAL, cursorTocable, estiloFoco, useEscritorio, useFoco } from "./Web";
 import { InsigniaModo, TarjetaCuenta } from "./ModoCuenta";
@@ -42,6 +42,7 @@ export interface MenuLateralProps {
 }
 
 function Item({ item, peligro }: { item: ItemMenuLateral; peligro?: boolean }) {
+  useTema();
   const foco = useFoco();
   const activo = !!item.activo;
   const color = peligro ? Colores.dangerRed : activo ? Colores.primaryTeal : Colores.brandNavy;
@@ -55,7 +56,11 @@ function Item({ item, peligro }: { item: ItemMenuLateral; peligro?: boolean }) {
       {...foco.props}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
         estilos.item,
-        activo ? estilos.itemActivo : hovered || pressed ? estilos.itemEncima : null,
+        activo
+          ? [estilos.itemActivo, { backgroundColor: Colores.lightTeal }]
+          : hovered || pressed
+            ? [{ backgroundColor: Tema.oscuro() ? "#355064" : "#F2F4F4" }]
+            : null,
         cursorTocable,
         estiloFoco(foco.enfocado),
       ]}
@@ -95,12 +100,13 @@ function BotonPrincipal({ texto, icono, alTocar }: NonNullable<MenuLateralProps[
 }
 
 export function MenuLateral({ marca, principal, secciones, otras, alCerrarSesion }: MenuLateralProps) {
+  useTema();
   const margenes = useMargenes();
   return (
     <View
       accessibilityRole="navigation"
       testID="menu-lateral"
-      style={[estilos.menu, { paddingTop: 24 + margenes.top, paddingBottom: 16 + margenes.bottom }]}
+      style={[estilos.menu, { paddingTop: 24 + margenes.top, paddingBottom: 16 + margenes.bottom, backgroundColor: Colores.white }]}
     >
       {marca ? (
         <View style={estilos.marca}>{marca}</View>

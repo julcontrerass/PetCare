@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { Colores, sombra } from "./tema";
+import { Colores, sombra, useTema } from "./tema";
 import { useTeclaEscape } from "./Web";
 
 export interface DialogoCentralProps {
@@ -38,6 +38,7 @@ function estiloConRelleno(estilo: StyleProp<ViewStyle>, relleno: number): ViewSt
 
 /** Ventana centrada sobre fondo oscuro (el AlertDialog de Android): base de los carteles y los selectores. */
 export function DialogoCentral({ visible, alCerrar, cancelable = true, anchoMaximo = 420, relleno = 20, estilo, children }: DialogoCentralProps) {
+  useTema();
   const cerrar = () => {
     if (cancelable) alCerrar();
   };
@@ -46,7 +47,7 @@ export function DialogoCentral({ visible, alCerrar, cancelable = true, anchoMaxi
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={cerrar}>
       <View style={estilos.centro}>
         <Pressable accessibilityLabel="Cerrar" accessible={false} style={estilos.fondo} onPress={cerrar} />
-        <View style={[estilos.caja, { maxWidth: anchoMaximo }, estiloConRelleno(estilo, relleno)]} accessibilityViewIsModal>
+        <View style={[estilos.caja, { maxWidth: anchoMaximo, backgroundColor: Colores.white }, estiloConRelleno(estilo, relleno)]} accessibilityViewIsModal>
           {children}
         </View>
       </View>

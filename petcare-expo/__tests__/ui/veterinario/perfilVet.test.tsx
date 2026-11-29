@@ -201,6 +201,24 @@ describe("PerfilVet: lugares de atención", () => {
     expect(fuente().llamadas.some((l) => l.startsWith("eliminarSede:"))).toBe(true);
   });
 
+  it("guarda el precio sin volver a validar horarios que no cambiaron", async () => {
+    fuente().yo = Escenario.veterinarioEnDosLugares();
+    await ingresarComo(Escenario.veterinarioEnDosLugares());
+    await render(<PerfilVet />);
+
+    await fireEvent.press(screen.getByText("Consultorio Centro"));
+    await fireEvent.changeText(screen.getByLabelText("Precio · Chequeo médico integral"), "12500,50");
+    await fireEvent.press(screen.getByText("Guardar"));
+    await act(async () => {});
+
+    const llamada = fuente().llamadas.find((item) => item.startsWith("actualizarSede:sede-b:"));
+    expect(llamada).toContain("precios");
+    expect(llamada).not.toMatch(/dias_atencion|hora_apertura|hora_cierre/);
+    expect(fuente().yo.veterinarios?.sedes.find((s) => s.id === "sede-b")?.precios).toEqual({
+      "Chequeo médico integral": 12500.5,
+    });
+  });
+
   it("un lugar se marca en el mapa con la dirección buscada; cambiar la dirección borra el pin", async () => {
     fuente().yo = Escenario.veterinarioEnDosLugares();
     await ingresarComo(Escenario.veterinarioEnDosLugares());

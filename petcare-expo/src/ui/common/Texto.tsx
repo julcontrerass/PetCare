@@ -37,11 +37,18 @@ export interface TextoProps extends TextProps {
 /** Texto de la app con Nunito. Respeta el tamaño de letra del sistema hasta 1.15x (Responsive.ESCALA_LETRA_MAXIMA). */
 export function Texto({ variante = "cuerpo", color, negrita, peso, tamano, centrado, style, children, ...resto }: TextoProps) {
   const v = VARIANTES[variante];
+  const varianteOscura: Partial<Record<VarianteTexto, string>> = {
+    titulo: Colores.brandNavy,
+    subtitulo: Colores.textGray,
+    cuerpo: Colores.brandNavy,
+    chico: Colores.textGray,
+    etiqueta: Colores.brandNavy,
+  };
   const base: TextStyle = {
     fontFamily: Fuentes[peso ?? (negrita ? "bold" : v.peso)],
     fontSize: tamano ?? v.fontSize,
     lineHeight: tamano ? Math.round(tamano * 1.35) : v.lineHeight,
-    color: color ?? v.color,
+    color: color ?? (varianteOscura[variante] ?? v.color),
     ...(centrado ? { textAlign: "center" } : null),
   };
   return (

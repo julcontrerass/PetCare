@@ -84,6 +84,13 @@ export const CatalogoMedico = {
     return this.SERVICIOS.some((s) => s.toLowerCase() === nombre.toLowerCase());
   },
 
+  esGeneral(nombre: string | null | undefined): boolean {
+    const buscado = nombre?.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    return this.TIPOS_GENERALES.some((general) =>
+      general.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase() === buscado,
+    );
+  },
+
   /** Las especialidades piden título aprobado para ofrecerse; los servicios, no. */
   pideTitulo(nombre: string): boolean {
     const n = nombre.toLowerCase();
@@ -104,6 +111,23 @@ export const CatalogoMedico = {
     const generales = this.TIPOS_GENERALES.filter((g) => !cubierto(g));
     const extra = actual && actual.trim() ? [actual] : [];
     return [...new Set([...ofrecidos, ...generales, ...extra])];
+  },
+
+  /** Tipos generales que todavía no están representados por uno de los servicios del catálogo. */
+  tiposGenerales(ofrecidos: readonly string[]): string[] {
+    const normal = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+    return this.TIPOS_GENERALES.filter((general) =>
+      !ofrecidos.some((ofrecido) => normal(ofrecido) !== normal(general) && normal(ofrecido).startsWith(`${normal(general)} `)),
+    );
+  },
+
+  /** Prácticas que se pueden mostrar en una sede: generales siempre + servicios específicos habilitados ahí. */
+  practicasParaSede(ofrecidos: readonly string[], soloAlgunos: boolean, seleccionados: readonly string[] = []): string[] {
+    const generales = this.TIPOS_GENERALES;
+    const especificos = soloAlgunos
+      ? ofrecidos.filter((ofrecido) => seleccionados.includes(ofrecido))
+      : ofrecidos;
+    return [...new Set([...generales, ...especificos])];
   },
 
   /**

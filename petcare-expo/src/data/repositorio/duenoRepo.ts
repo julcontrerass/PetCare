@@ -109,6 +109,8 @@ export interface TomaDelDia {
   mascota: Mascota;
   momento: LocalDateTime;
   dada: boolean;
+  /** Hora real en que el dueño marcó la toma. */
+  dadaAt: LocalDateTime | null;
 }
 
 /** Un estudio anterior (ya guardado en la ficha) que el dueño adjunta a un turno. */
@@ -566,6 +568,7 @@ class DuenoRepoImpl {
       pausaDesde: it.pausa_desde ? it.pausa_desde.slice(0, 5) : null,
       pausaHasta: it.pausa_hasta ? it.pausa_hasta.slice(0, 5) : null,
       servicios: it.servicios ?? null,
+      precios: it.precios ?? {},
       clinicaId: it.clinica_id ?? null,
       latitud: it.latitud ?? null,
       longitud: it.longitud ?? null,
@@ -870,7 +873,10 @@ class DuenoRepoImpl {
 
   /** Las tomas de [dia] de las recetas en curso de las mascotas activas, por hora. */
   tomasDelDia(dia: LocalDate = LocalDate.now()): TomaDelDia[] {
-    const dadas = new Set(this.estado.tomas.map((t) => `${t.prescripcion_id}|${t.programada.replace(" ", "T").slice(0, 19)}`));
+    const dadas = new Map(this.estado.tomas.map((t) => [
+      `${t.prescripcion_id}|${t.programada.replace(" ", "T").slice(0, 19)}`,
+      t,
+    ]));
     const lista: TomaDelDia[] = [];
     for (const dto of this.estado.recetas) {
       const mascota = this.mascotas.find((m) => m.id === dto.mascota_id && m.estado === "ACTIVA");
@@ -878,7 +884,11 @@ class DuenoRepoImpl {
       const receta = prescripcionDeDto(dto);
       for (const momento of tomasDeLaReceta(receta, dia)) {
         const clave = claveDeToma(momento);
-        lista.push({ clave, receta, mascota, momento, dada: dadas.has(`${receta.id}|${clave}`) });
+        const tomada = dadas.get(`${receta.id}|${clave}`);
+        lista.push({
+          clave, receta, mascota, momento, dada: !!tomada,
+          dadaAt: tomada ? Fechas.instante(tomada.dada_at) : null,
+        });
       }
     }
     return lista.sort((a, b) => a.momento.compareTo(b.momento) || a.mascota.nombre.localeCompare(b.mascota.nombre));
@@ -1028,9 +1038,15 @@ class DuenoRepoImpl {
   veterinariosPara(servicio: string | null, tipoMascota: string | null = null): VeterinarioAcceso[] {
     let lista = this.todosLosVeterinarios();
     if (servicio != null) {
-      lista = lista.filter(
-        (vet) => vet.especialidades.some((e) => iguales(e, servicio)) && (vet.sedes.length === 0 || this.lugaresPara(vet, servicio).length > 0),
-      );
+      if (CatalogoMedico.esGeneral(servicio)) {
+        lista = lista.filter(
+          (vet) => vet.sedes.length === 0 || this.lugaresPara(vet, servicio).length > 0,
+        );
+      } else {
+        lista = lista.filter(
+          (vet) => vet.especialidades.some((e) => iguales(e, servicio)) && (vet.sedes.length === 0 || this.lugaresPara(vet, servicio).length > 0),
+        );
+      }
     }
     if (tipoMascota != null) lista = lista.filter((vet) => vet.atiende(tipoMascota));
     return lista;

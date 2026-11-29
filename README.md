@@ -43,6 +43,7 @@ Para desplegar una: `supabase functions deploy <nombre>`.
 ## Lugares de atención
 
 - Un veterinario puede atender en hasta 3 lugares (tabla `sedes`), cada uno con su nombre, dirección, días y horario. Se cargan desde *Perfil → Lugares de atención*; el primero es el principal y sus datos se reflejan en `veterinarios.clinica`, `direccion_clinica`, `dias_atencion` y `hora_*`.
+- El veterinario configura en cada lugar el precio en pesos de sus consultas y prácticas. Al sacar un turno, el dueño ve el precio de la sede elegida o “Precio a consultar” si todavía no se informó.
 - Cada turno guarda dónde es (`turnos.sede_id`). El dueño elige el lugar al sacar el turno y los horarios que ve salen de ese lugar; el trigger `turnos_validar` valida el turno contra el lugar elegido (o, si no viene, contra el primero que atiende ese día y a esa hora).
 - La agenda es una sola: un turno en un lugar bloquea el mismo horario en los demás (la restricción `turnos_sin_superposicion_vet` no distingue lugares).
 - No se puede borrar el único lugar ni uno con turnos pendientes.

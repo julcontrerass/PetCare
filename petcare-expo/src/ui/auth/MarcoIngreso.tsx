@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { Image, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
 import { Icono } from "../common/Icono";
-import { Colores, sombra } from "../common/tema";
+import { Colores, Tema, sombra, useTema } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { useEscritorio } from "../common/Web";
 
@@ -37,7 +37,7 @@ const FUNCIONES: Funcion[] = [
 function FilaFuncion({ icono, color, titulo, detalle }: Funcion) {
   return (
     <View style={estilos.filaFuncion}>
-      <View style={estilos.iconoFuncion}>
+      <View style={[estilos.iconoFuncion, { backgroundColor: Colores.white }]}>
         <Icono nombre={icono} tamano={22} color={color} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -72,10 +72,11 @@ function FotoMascotas() {
  * línea final, para que la foto siempre entre.
  */
 function PanelMarca() {
+  useTema();
   const { height } = useWindowDimensions();
   const compacto = height < ALTO_PANEL_COMPLETO;
   return (
-    <View style={[estilos.panel, compacto && estilos.panelCompacto]}>
+    <View style={[estilos.panel, { backgroundColor: Tema.oscuro() ? "#193744" : Colores.lightTeal }, compacto && estilos.panelCompacto]}>
       <View style={[estilos.contenidoPanel, compacto && estilos.contenidoCompacto]}>
         <Image
           source={LOGO} resizeMode="contain" accessibilityLabel="Logo de PetCare"
@@ -119,9 +120,10 @@ function PanelMarca() {
  */
 export function MarcoIngreso({ children }: { children: ReactNode }) {
   const escritorio = useEscritorio();
+  useTema();
   if (!escritorio) return <>{children}</>;
   return (
-    <View style={estilos.raiz}>
+    <View style={[estilos.raiz, { backgroundColor: Colores.loginBg }]}>
       <PanelMarca />
       <ScrollView style={estilos.ladoFormulario} contentContainerStyle={estilos.contenidoFormulario} keyboardShouldPersistTaps="handled">
         <View style={estilos.columna}>

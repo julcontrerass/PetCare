@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
-import { Colores } from "./tema";
+import { Colores, useTema } from "./tema";
 import { Diseno } from "./Diseno";
 import { Encabezado } from "./Encabezado";
 import { ANCHO_COLUMNA, ANCHO_CONTENIDO, ANCHO_FORMULARIO, useEscritorio } from "./Web";
@@ -49,6 +49,7 @@ export function PantallaBase({
   pantallaCompleta = false, margen = Diseno.MARGEN_PANTALLA, bordes = ["top", "bottom"], fondo = Colores.loginBg,
   estiloContenido, children,
 }: PantallaBaseProps) {
+  useTema();
   const escritorio = useEscritorio() && !pantallaCompleta;
   const ancho = pantallaCompleta
     ? undefined

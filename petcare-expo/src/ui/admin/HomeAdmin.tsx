@@ -23,7 +23,7 @@ import { Insignia } from "../common/Insignia";
 import { PantallaBase } from "../common/PantallaBase";
 import { Tarjeta } from "../common/Tarjeta";
 import { Texto } from "../common/Texto";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, useTema } from "../common/tema";
 import { useDatos } from "../common/useDatos";
 import { useMargenes } from "../common/Margenes";
 import { useSesionRequerida } from "../common/useSesionRequerida";
@@ -79,6 +79,7 @@ const FILTROS_DUENOS: { estado: string | null; texto: string }[] = [
 export function HomeAdmin() {
   const haySesion = useSesionRequerida();
   useDatos();
+  useTema();
   const { width } = useWindowDimensions();
   const escritorio = useEscritorio();
   const ancha = width >= ANCHO_DOS_COLUMNAS;
@@ -726,9 +727,10 @@ const ITEMS_BARRA = ITEMS_NAVEGACION.filter((i) => i.panel !== "servicios");
 
 /** Barra inferior con las secciones (view_admin_bottom_nav); veterinarios y veterinarias llevan el contador de lo que hay por revisar. */
 function BarraNavegacion({ panel, alElegir, insigniaDe }: { panel: Panel; alElegir: (p: Panel) => void; insigniaDe: (p: Panel) => number }) {
+  useTema();
   const margenes = useMargenes();
   return (
-    <View style={[estilos.barra, { paddingBottom: margenes.bottom }]}>
+    <View style={[estilos.barra, { paddingBottom: margenes.bottom, backgroundColor: Colores.white }]}>
       {ITEMS_BARRA.map((item) => (
         <ItemNavegacion
           key={item.panel}

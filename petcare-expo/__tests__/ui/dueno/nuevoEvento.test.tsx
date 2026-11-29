@@ -56,6 +56,10 @@ describe("NuevoEventoPantalla", () => {
     expect(screen.getByText("Paso 1 de 3 · Tipo de evento y mascota")).toBeTruthy();
     expect(screen.getByText("¿Qué servicio o especialidad necesitás?")).toBeTruthy();
     expect(screen.getByText("Servicios")).toBeTruthy();
+    expect(screen.getByText("Consultas y prácticas generales")).toBeTruthy();
+    expect(screen.getByText("Desparasitación")).toBeTruthy();
+    expect(screen.getByText("Vacuna")).toBeTruthy();
+    expect(screen.queryAllByText("Cirugía")).toHaveLength(0);
     expect(screen.getByText("Especialidades médicas")).toBeTruthy();
     expect(screen.getByText("Chequeo médico integral")).toBeTruthy();
     expect(screen.getByText("Rex")).toBeTruthy();
@@ -111,6 +115,7 @@ describe("NuevoEventoPantalla", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Dr. Vera" }));
     await waitFor(() => expect(screen.getByText(/Este turno dura/)).toBeTruthy());
+    expect(screen.getByText(/Precio a consultar/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
     expect(screen.getByText("Elegí un horario disponible")).toBeTruthy();
 
@@ -133,11 +138,14 @@ describe("NuevoEventoPantalla", () => {
   it("se elige la veterinaria y adentro el veterinario, que ya fija el lugar; también se busca y se elige por veterinario", async () => {
     // Dr. Vera atiende en la veterinaria Panda y en su consultorio
     const vera = Escenario.veterinario();
-    const sede = (id: string, nombre: string, clinica: string | null) => ({
+    const sede = (id: string, nombre: string, clinica: string | null, precios: Record<string, number> = {}) => ({
       id, veterinario_id: vera.id, nombre, direccion: "Av. Siempre Viva 742", dias_atencion: [1, 2, 3, 4, 5],
-      hora_apertura: "09:00:00", hora_cierre: "12:00:00", activa: true, created_at: "2026-01-01", clinica_id: clinica,
+      hora_apertura: "09:00:00", hora_cierre: "12:00:00", activa: true, created_at: "2026-01-01", clinica_id: clinica, precios,
     });
-    vera.veterinarios = { ...vera.veterinarios!, sedes: [sede("s-panda", "Panda", "cli-1"), sede("s-casa", "Consultorio Vera", null)] };
+    vera.veterinarios = {
+      ...vera.veterinarios!,
+      sedes: [sede("s-panda", "Panda", "cli-1", { "Chequeo médico integral": 12500 }), sede("s-casa", "Consultorio Vera", null)],
+    };
     fuente.perfiles.push(Escenario.dueno(), vera);
     fuente.mascotas.push(Escenario.mascota("m1", "Rex"));
     fuente.accesosGuardados.push(accesoDto("a1", "m1", Escenario.VET_ID, "activo", "dueno"));
@@ -157,12 +165,15 @@ describe("NuevoEventoPantalla", () => {
     expect(screen.queryByRole("button", { name: "Consultorio Vera" })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "Panda" }));
+    expect(screen.getByText(/Precio: \$ 12\.500/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Dr. Vera" }));
     expect(screen.getByText("Con Dr. Vera")).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/Este turno dura/)).toBeTruthy());
     await fireEvent.press(screen.getByRole("button", { name: "Elegir el horario" }));
     await fireEvent.press(screen.getByRole("button", { name: "10:00" }));
     await fireEvent.press(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByText("Valor de la consulta/práctica")).toBeTruthy();
+    expect(screen.getByText("$ 12.500")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Guardar Evento" }));
     await waitFor(() => expect(fuente.llamadas).toContain(`crearTurno:${lunes} 10:00:00`));
     expect(fuente.turnosGuardados.at(-1)?.sede_id).toBe("s-panda");

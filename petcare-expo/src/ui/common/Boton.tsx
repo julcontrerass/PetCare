@@ -1,21 +1,11 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { Colores } from "./tema";
+import { Colores, useTema } from "./tema";
 import { Diseno } from "./Diseno";
 import { Icono, type NombreIcono } from "./Icono";
 import { Texto } from "./Texto";
 import { cursorTocable, estiloFoco, useFoco } from "./Web";
 
 export type VarianteBoton = "primario" | "secundario" | "peligro" | "peligroContorno" | "suave" | "texto";
-
-const ESTILOS: Record<VarianteBoton, { fondo: string; texto: string; borde?: string }> = {
-  primario: { fondo: Colores.primaryTeal, texto: Colores.white },
-  secundario: { fondo: Colores.white, texto: Colores.brandNavy, borde: Colores.loginFieldStroke }, // OutlinedButton
-  peligro: { fondo: Colores.dangerRed, texto: Colores.white },
-  /** Blanco con texto y borde rojos (Cerrar sesión del perfil). */
-  peligroContorno: { fondo: Colores.white, texto: Colores.dangerRed, borde: Colores.dangerRed },
-  suave: { fondo: Colores.lightTeal, texto: Colores.primaryTeal },
-  texto: { fondo: "transparent", texto: Colores.primaryTeal }, // TextButton
-};
 
 export interface BotonProps {
   titulo: string;
@@ -36,7 +26,14 @@ export interface BotonProps {
 export function Boton({
   titulo, onPress, variante = "primario", icono, deshabilitado, cargando, alto = Diseno.ALTO_BOTON, estilo, accessibilityLabel,
 }: BotonProps) {
-  const e = ESTILOS[variante];
+  useTema();
+  const e: { fondo: string; texto: string; borde?: string } =
+    variante === "primario" ? { fondo: Colores.primaryTeal, texto: Colores.white }
+      : variante === "secundario" ? { fondo: Colores.white, texto: Colores.brandNavy, borde: Colores.loginFieldStroke }
+        : variante === "peligro" ? { fondo: Colores.dangerRed, texto: Colores.white }
+          : variante === "peligroContorno" ? { fondo: Colores.white, texto: Colores.dangerRed, borde: Colores.dangerRed }
+            : variante === "suave" ? { fondo: Colores.lightTeal, texto: Colores.primaryTeal }
+              : { fondo: "transparent", texto: Colores.primaryTeal };
   const inactivo = !!deshabilitado || !!cargando;
   const foco = useFoco();
   return (

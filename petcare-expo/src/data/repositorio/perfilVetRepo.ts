@@ -15,6 +15,35 @@ const sinVacio = (s: string): string | null => (s.trim() ? s : null);
 /** Días de atención sin repetir y en orden (lunes = 1 ... domingo = 7). */
 const diasOrdenados = (sede: SedeVet): number[] => [...new Set(sede.dias)].sort((a, b) => a - b);
 
+function mismasOpciones<T extends string | number>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((valor) => b.includes(valor));
+}
+
+function mismoPrecio(a: Record<string, number>, b: Record<string, number>): boolean {
+  const claves = Object.keys(a);
+  return claves.length === Object.keys(b).length && claves.every((clave) => a[clave] === b[clave]);
+}
+
+function cambiosSede(anterior: SedeVet, sede: SedeVet): JsonObject {
+  const cambios: JsonObject = {};
+  const diasAnteriores = diasOrdenados(anterior);
+  const diasNuevos = diasOrdenados(sede);
+  if (!mismasOpciones(diasAnteriores, diasNuevos)) cambios.dias_atencion = diasNuevos;
+  if (anterior.nombre !== sede.nombre) cambios.nombre = sede.nombre;
+  if (anterior.direccion !== sede.direccion) cambios.direccion = sinVacio(sede.direccion);
+  if (anterior.apertura !== sede.apertura) cambios.hora_apertura = `${sede.apertura}:00`;
+  if (anterior.cierre !== sede.cierre) cambios.hora_cierre = `${sede.cierre}:00`;
+  if (anterior.pausaDesde !== sede.pausaDesde) cambios.pausa_desde = sede.pausaDesde ? `${sede.pausaDesde}:00` : null;
+  if (anterior.pausaHasta !== sede.pausaHasta) cambios.pausa_hasta = sede.pausaHasta ? `${sede.pausaHasta}:00` : null;
+  if (anterior.servicios === null || sede.servicios === null
+    ? anterior.servicios !== sede.servicios
+    : !mismasOpciones(anterior.servicios, sede.servicios)) cambios.servicios = sede.servicios;
+  if (!mismoPrecio(anterior.precios, sede.precios)) cambios.precios = sede.precios;
+  if (anterior.latitud !== sede.latitud) cambios.latitud = sede.latitud;
+  if (anterior.longitud !== sede.longitud) cambios.longitud = sede.longitud;
+  return cambios;
+}
+
 /** Perfil del veterinario en sesión. */
 class PerfilVetRepoImpl {
   nombre = "";
@@ -71,6 +100,7 @@ class PerfilVetRepoImpl {
       pausa_desde: sede.pausaDesde ? `${sede.pausaDesde}:00` : null,
       pausa_hasta: sede.pausaHasta ? `${sede.pausaHasta}:00` : null,
       servicios: sede.servicios,
+      precios: sede.precios,
       latitud: sede.latitud,
       longitud: sede.longitud,
     };
@@ -93,8 +123,11 @@ class PerfilVetRepoImpl {
   guardarSede(sede: SedeVet): void {
     const i = this.sedes.findIndex((s) => s.id === sede.id);
     if (i < 0) return;
+    const anterior = this.sedes[i];
     this.sedes[i] = sede;
     if (i === 0) this.reflejarPrincipal();
+    const cambios = cambiosSede(anterior, sede);
+    if (sede.id.trim() && Object.keys(cambios).length === 0) return;
     void Servicios.escribir({ alFallar: this.recargarAlFallar }, async () => {
       if (!sede.id.trim()) {
         // Todavía sin lugares propios en el servidor: se guardan los datos "de siempre" del veterinario
@@ -106,18 +139,7 @@ class PerfilVetRepoImpl {
           hora_cierre: `${sede.cierre}:00`,
         });
       } else {
-        await Servicios.fuente.actualizarSede(sede.id, {
-          nombre: sede.nombre,
-          direccion: sinVacio(sede.direccion),
-          dias_atencion: diasOrdenados(sede),
-          hora_apertura: `${sede.apertura}:00`,
-          hora_cierre: `${sede.cierre}:00`,
-          pausa_desde: sede.pausaDesde ? `${sede.pausaDesde}:00` : null,
-          pausa_hasta: sede.pausaHasta ? `${sede.pausaHasta}:00` : null,
-          servicios: sede.servicios,
-          latitud: sede.latitud,
-          longitud: sede.longitud,
-        });
+        await Servicios.fuente.actualizarSede(sede.id, cambios);
       }
     });
   }
@@ -274,6 +296,7 @@ class PerfilVetRepoImpl {
           pausaDesde: lugar.pausa_desde ? lugar.pausa_desde.slice(0, 5) : null,
           pausaHasta: lugar.pausa_hasta ? lugar.pausa_hasta.slice(0, 5) : null,
           servicios: lugar.servicios ?? null,
+          precios: lugar.precios ?? {},
           latitud: lugar.latitud ?? null,
           longitud: lugar.longitud ?? null,
         }),

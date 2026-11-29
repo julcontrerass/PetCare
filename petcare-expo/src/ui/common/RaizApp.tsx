@@ -16,7 +16,7 @@ import { Servicios } from "../../data/servicios";
 import { CatalogoRepo } from "../../data/repositorio/catalogoRepo";
 import { Avisos } from "./Avisos";
 import { AvisosHost } from "./AvisosHost";
-import { Colores } from "./tema";
+import { Colores, Tema, useTema } from "./tema";
 
 // En Expo Go (Android) expo-notifications avisa que no hay notificaciones push: la app solo usa avisos locales, que
 // funcionan igual, así que esos dos avisos no dicen nada útil. En una build de desarrollo no aparecen.
@@ -45,10 +45,11 @@ function fondoDelDocumento(): void {
  */
 export function RaizApp({ children }: { children?: ReactNode }) {
   const [cargadas, errorFuentes] = useFonts({ Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  const modo = useTema();
   const listo = cargadas || !!errorFuentes;
 
   useEffect(() => {
-    if (Platform.OS === "web") fondoDelDocumento();
+    void Tema.cargar();
     // Los errores de las escrituras en segundo plano se muestran como cartel
     Servicios.alMostrarError = (mensaje) => Avisos.error(mensaje);
     // El catálogo de servicios (lo usa también el registro del veterinario, antes de tener cuenta)
@@ -59,6 +60,10 @@ export function RaizApp({ children }: { children?: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (Platform.OS === "web") fondoDelDocumento();
+  }, [modo]);
+
+  useEffect(() => {
     if (listo && Platform.OS !== "web") SplashScreen.hideAsync().catch(() => {});
   }, [listo]);
 
@@ -66,8 +71,8 @@ export function RaizApp({ children }: { children?: ReactNode }) {
   return (
     <GestureHandlerRootView style={estilos.raiz}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <View style={estilos.raiz}>
+        <StatusBar style={Tema.oscuro() ? "light" : "dark"} />
+        <View style={[estilos.raiz, { backgroundColor: Colores.loginBg }]}>
           {children}
           <AvisosHost />
         </View>

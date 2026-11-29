@@ -24,7 +24,7 @@ import { VeterinariasHoja, resumenVeterinarias } from "../common/VeterinariasHoj
 import { Tarjeta } from "../common/Tarjeta";
 import { TitulosEspecialidadesHoja } from "../common/TitulosEspecialidades";
 import { Texto } from "../common/Texto";
-import { Colores, sombra } from "../common/tema";
+import { Colores, Tema, sombra, useTema } from "../common/tema";
 import { useDatos } from "../common/useDatos";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
 import { FotoVet } from "../common/VetUi";
@@ -90,6 +90,7 @@ function Grupo({ children }: { children: ReactNode }) {
 
 export function PerfilVet() {
   useDatos();
+  useTema();
   const [dialogo, setDialogo] = useState<Dialogo>({ tipo: "ninguno" });
   const textoEspecialidades = PerfilVetRepo.textoEspecialidades();
   // Se vuelven a pedir al abrir el perfil y cuando cambian las especialidades elegidas
@@ -213,6 +214,12 @@ export function PerfilVet() {
       <Seccion titulo="Cuenta" />
       <Grupo>
         <Fila icono="editar" titulo="Editar perfil profesional" chevron fondoIcono={Colores.lightTeal} onPress={() => setDialogo({ tipo: "perfil" })} />
+        <Divisor />
+        <Fila
+          icono="notificacion"
+          titulo={Tema.oscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} chevron
+          onPress={() => void Tema.alternar()}
+        />
         {/* Todo veterinario puede cargar sus propias mascotas: el modo dueño está siempre disponible */}
         {Sesion.rolesDisponibles.includes("DUENO") ? (
           <>

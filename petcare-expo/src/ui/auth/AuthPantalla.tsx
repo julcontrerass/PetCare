@@ -11,7 +11,7 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDime
 import { Servicios } from "../../data/servicios";
 import { Sesion } from "../../data/sesion";
 import { Errores } from "../../util/errores";
-import { Colores, sombra } from "../common/tema";
+import { Colores, Tema, sombra, useTema } from "../common/tema";
 import { Avisos } from "../common/Avisos";
 import { Boton } from "../common/Boton";
 import { BotonIcono } from "../common/BotonIcono";
@@ -53,6 +53,7 @@ function Enlace({ texto, alTocar, negrita, tamano = 14 }: { texto: string; alToc
 // ---------- Bienvenida ----------
 
 function BienvenidaVista({ alIngresar, alRegistrarse }: { alIngresar: () => void; alRegistrarse: () => void }) {
+  useTema();
   // Las imágenes llevan el alto calculado: en la web `aspectRatio` junto con `width: "100%"` deja la imagen con su alto natural
   // Solo en formato teléfono: en escritorio el ingreso va directo al formulario (MarcoIngreso)
   // En el teléfono el logo no pasa de la mitad del ancho y la foto se achica según el alto, así los botones entran
@@ -68,7 +69,7 @@ function BienvenidaVista({ alIngresar, alRegistrarse }: { alIngresar: () => void
         <View style={estilos.bienvenidaMascotas}>
           <Image source={MASCOTAS} resizeMode="contain" accessibilityLabel="mascotaInicio" style={[estilos.mascotas, { width: anchoMascotas, height: (anchoMascotas * 754) / 1100 }]} />
         </View>
-        <View style={estilos.panel}>
+        <View style={[estilos.panel, { backgroundColor: Tema.oscuro() ? "#193744" : Colores.lightTeal }]}>
           <Texto variante="titulo" tamano={28} centrado accessibilityRole="header">Bienvenido a PetCare</Texto>
           <Texto variante="subtitulo" tamano={16} centrado style={{ marginTop: 8 }}>
             {"El historial clínico de tus mascotas,\nsiempre a mano y en un solo lugar."}
@@ -78,7 +79,7 @@ function BienvenidaVista({ alIngresar, alRegistrarse }: { alIngresar: () => void
             accessibilityRole="button"
             accessibilityLabel="Crear Cuenta"
             onPress={alRegistrarse}
-            style={[estilos.contorno, cursorTocable]}
+            style={[estilos.contorno, { backgroundColor: Colores.white }, cursorTocable]}
           >
             <Texto variante="boton" tamano={18} color={Colores.primaryTeal}>Crear Cuenta</Texto>
           </Pressable>
@@ -93,6 +94,7 @@ function BienvenidaVista({ alIngresar, alRegistrarse }: { alIngresar: () => void
 function LoginVista({
   emailInicial, alOlvido, alRegistrarse, atender,
 }: { emailInicial: string; alOlvido: () => void; alRegistrarse: () => void; atender: ReturnType<typeof useAtenderCuenta>["atender"] }) {
+  useTema();
   const [email, setEmail] = useState(emailInicial);
   const [password, setPassword] = useState("");
   const [errorEmail, setErrorEmail] = useState<string | null>(null);
@@ -221,6 +223,7 @@ function LoginVista({
 // ---------- Registro ----------
 
 function SelectorRol({ texto, elegido, alTocar }: { texto: string; elegido: boolean; alTocar: () => void }) {
+  useTema();
   const foco = useFoco();
   return (
     <Pressable
@@ -242,6 +245,7 @@ function SelectorRol({ texto, elegido, alTocar }: { texto: string; elegido: bool
 type TipoCuenta = "dueno" | "veterinario" | "veterinaria";
 
 function RegistroVista({ alVolver }: { alVolver: () => void }) {
+  useTema();
   const [tipo, setTipo] = useState<TipoCuenta>("dueno");
   const escritorio = useEscritorio();
   const contenido = (
@@ -255,7 +259,7 @@ function RegistroVista({ alVolver }: { alVolver: () => void }) {
           <SelectorRol texto="Veterinaria" elegido={tipo === "veterinaria"} alTocar={() => setTipo("veterinaria")} />
         </View>
         {tipo === "veterinaria" ? (
-          <View style={estilos.tarjetaRegistro}>
+          <View style={[estilos.tarjetaRegistro, { backgroundColor: Colores.white }]}>
             <Texto variante="titulo" tamano={19}>Registrar mi veterinaria</Texto>
             <Texto variante="subtitulo" tamano={14} style={{ marginTop: 4 }}>
               Para quien lleva una veterinaria. Quedás como titular y sumás a tus veterinarios y a tu equipo de recepción.
@@ -269,7 +273,7 @@ function RegistroVista({ alVolver }: { alVolver: () => void }) {
             <Boton titulo="Comenzar" alto={56} estilo={{ marginTop: 18 }} onPress={() => router.push("/auth/registro-veterinaria")} />
           </View>
         ) : tipo === "veterinario" ? (
-          <View style={estilos.tarjetaRegistro}>
+          <View style={[estilos.tarjetaRegistro, { backgroundColor: Colores.white }]}>
             <Texto variante="titulo" tamano={19}>Registro profesional</Texto>
             <Texto variante="subtitulo" tamano={14} style={{ marginTop: 4 }}>
               Te pedimos unos datos para armar tu perfil. Son 5 pasos y lleva un par de minutos.
@@ -280,7 +284,7 @@ function RegistroVista({ alVolver }: { alVolver: () => void }) {
             <Boton titulo="Comenzar" alto={56} estilo={{ marginTop: 18 }} onPress={() => router.push("/auth/registro-veterinario")} />
           </View>
         ) : (
-          <View style={estilos.tarjetaRegistro}>
+          <View style={[estilos.tarjetaRegistro, { backgroundColor: Colores.white }]}>
             <Texto variante="titulo" tamano={19}>Registro de dueño</Texto>
             <Texto variante="subtitulo" tamano={14} style={{ marginTop: 4 }}>
               Armamos tu cuenta y la de tus mascotas en 4 pasos. Lleva un par de minutos.
@@ -312,6 +316,7 @@ function RegistroVista({ alVolver }: { alVolver: () => void }) {
 // ---------- Recuperar contraseña ----------
 
 function RecuperarVista({ alVolver }: { alVolver: () => void }) {
+  useTema();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
@@ -394,6 +399,7 @@ function RecuperarVista({ alVolver }: { alVolver: () => void }) {
 // ---------- Pantalla ----------
 
 export default function AuthPantalla() {
+  useTema();
   // `vista=login` lo usa la pantalla de nueva contraseña para volver directo al ingreso
   const { vista: vistaInicial } = useLocalSearchParams<{ vista?: string }>();
   const [vista, setVista] = useState<Vista>(vistaInicial === "login" ? "login" : "inicio");

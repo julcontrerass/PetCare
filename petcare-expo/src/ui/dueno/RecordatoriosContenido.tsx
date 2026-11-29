@@ -18,7 +18,7 @@ import { EstadoVacio } from "../common/EstadoVacio";
 import { EstiloCategoria } from "../common/EstiloCategoria";
 import { HojaInferior } from "../common/HojaInferior";
 import { Icono } from "../common/Icono";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, useTema } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
 import { useDatos } from "../common/useDatos";
@@ -44,6 +44,7 @@ export interface ItemRecordatorio {
 }
 
 function FilaRecordatorio({ item, ultimo }: { item: ItemRecordatorio; ultimo: boolean }) {
+  useTema();
   const foco = useFoco();
   const urgente = item.faltan.startsWith("Hoy") || item.faltan.startsWith("Mañana");
   return (
@@ -57,7 +58,7 @@ function FilaRecordatorio({ item, ultimo }: { item: ItemRecordatorio; ultimo: bo
       <Pressable
         accessibilityRole={item.alTocar ? "button" : undefined} accessibilityLabel={`${item.titulo}, ${item.mascota}, ${item.fecha}, ${item.faltan}`}
         disabled={!item.alTocar} onPress={item.alTocar} {...foco.props}
-        style={[estilos.tarjeta, item.alTocar ? cursorTocable : null, estiloFoco(foco.enfocado)]}
+        style={[estilos.tarjeta, { backgroundColor: Colores.white }, item.alTocar ? cursorTocable : null, estiloFoco(foco.enfocado)]}
       >
         <View style={estilos.titulo}>
           <Texto tamano={16} negrita numberOfLines={1} style={{ flex: 1 }}>{item.titulo}</Texto>
@@ -78,11 +79,12 @@ function FilaRecordatorio({ item, ultimo }: { item: ItemRecordatorio; ultimo: bo
 }
 
 function Segmento({ texto, activo, alTocar }: { texto: string; activo: boolean; alTocar: () => void }) {
+  useTema();
   const foco = useFoco();
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={texto} accessibilityState={{ selected: activo }} onPress={alTocar} {...foco.props}
-      style={[estilos.segmento, activo ? estilos.segmentoActivo : null, cursorTocable, estiloFoco(foco.enfocado)]}
+      style={[estilos.segmento, activo ? [estilos.segmentoActivo, { backgroundColor: Colores.primaryTeal }] : null, cursorTocable, estiloFoco(foco.enfocado)]}
     >
       <Texto tamano={14} peso="medium" color={activo ? Colores.white : Colores.textGray}>{texto}</Texto>
     </Pressable>
@@ -108,6 +110,7 @@ export function itemsDeEventos(proximos: boolean, mascota: string | null): ItemR
 
 export function RecordatoriosContenido({ global, mascota }: { global: boolean; mascota: string | null }) {
   useDatos();
+  useTema();
   const [pestana, setPestana] = useState<PestanaRecordatorios>("PROXIMOS");
   const [version, setVersion] = useState(0);
   const [editor, setEditor] = useState<{ existente: RecordatorioManual | null } | null>(null);
@@ -156,7 +159,7 @@ export function RecordatoriosContenido({ global, mascota }: { global: boolean; m
 
   return (
     <View style={estilos.raiz}>
-      <View style={estilos.segmentos}>
+      <View style={[estilos.segmentos, { backgroundColor: Colores.white }]}>
         <Segmento texto="Próximos" activo={pestana === "PROXIMOS"} alTocar={() => setPestana("PROXIMOS")} />
         <Segmento texto="Completados" activo={pestana === "COMPLETADOS"} alTocar={() => setPestana("COMPLETADOS")} />
         <Segmento texto="Míos" activo={pestana === "MIOS"} alTocar={() => setPestana("MIOS")} />

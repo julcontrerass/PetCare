@@ -14,6 +14,7 @@ import { Pressable, ScrollView, StyleSheet, View , Animated } from "react-native
 import { CatalogoMedico } from "../../data/catalogoMedico";
 import type { HoraOcupadaDto } from "../../data/remoto/dtos";
 import { DuenoRepo, type EstudioAdjunto } from "../../data/repositorio/duenoRepo";
+import { pesos } from "../../model/comercio";
 import {
   textoLugarSede, type EventoMascota, type SedeVet, type VeterinarioAcceso,
 } from "../../model/modelos";
@@ -376,9 +377,10 @@ export default function NuevoEventoPantalla({ fecha: fechaPedida, mascota: masco
       />
       <View style={{ marginTop: 6 }}>
         {seccionServicios("Servicios", "Atención y procedimientos de la clínica", CatalogoMedico.SERVICIOS)}
+        {seccionServicios("Consultas y prácticas generales", "Atenciones comunes que puede elegir el dueño", CatalogoMedico.tiposGenerales(CatalogoMedico.SERVICIOS))}
         {seccionServicios("Especialidades médicas", "Consultas con profesionales especializados", CatalogoMedico.ESPECIALIDADES)}
         {buscado !== "" &&
-        ![...CatalogoMedico.SERVICIOS, ...CatalogoMedico.ESPECIALIDADES].some((n) => sinAcentos(n).includes(buscado)) ? (
+        ![...CatalogoMedico.SERVICIOS, ...CatalogoMedico.tiposGenerales(CatalogoMedico.SERVICIOS), ...CatalogoMedico.ESPECIALIDADES].some((n) => sinAcentos(n).includes(buscado)) ? (
           <Texto variante="subtitulo" centrado style={{ paddingVertical: 24 }}>No encontramos ningún servicio con ese nombre.</Texto>
         ) : null}
       </View>
@@ -545,6 +547,7 @@ export default function NuevoEventoPantalla({ fecha: fechaPedida, mascota: masco
 
   const lugar = vet && vet.sedes.length > 1 ? sede : null;
   const duracionResumen = duracion;
+  const precio = categoria && sede ? sede.precios[categoria] : null;
 
   const paso3 = (
     <View>
@@ -573,6 +576,10 @@ export default function NuevoEventoPantalla({ fecha: fechaPedida, mascota: masco
 
       <Tarjeta relleno={16} estilo={{ marginTop: 14, paddingVertical: 4 }}>
         <FilaResumen icono="veterinario" etiqueta="Veterinario" valor={(veterinario ?? "") + (lugar ? `\n${textoLugarSede(lugar)}` : "")} />
+        <FilaResumen
+          icono="documento" etiqueta="Valor de la consulta/práctica"
+          valor={precio == null ? "Precio a consultar" : pesos(precio)} divisor
+        />
         <FilaResumen icono="documento" etiqueta="Observaciones" valor={observaciones === "" ? "Sin observaciones" : observaciones} divisor />
       </Tarjeta>
 

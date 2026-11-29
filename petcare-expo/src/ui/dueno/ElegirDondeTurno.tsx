@@ -10,6 +10,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { CatalogoMedico } from "../../data/catalogoMedico";
 import { distanciaASede, DuenoRepo, masCerca, porCercania, type LugarDeTurno } from "../../data/repositorio/duenoRepo";
 import { Ubicacion } from "../../data/ubicacion";
+import { pesos } from "../../model/comercio";
 import { textoHorarioSede, textoLugarSede, type SedeVet, type VeterinarioAcceso } from "../../model/modelos";
 import { textoDistancia, type Punto } from "../../util/geo";
 import { Avatar } from "../common/Avatar";
@@ -31,10 +32,17 @@ export function textoEstadoVeterinario(estado: VeterinarioAcceso["estado"]): str
   }
 }
 
+function textoPrecio(sede: SedeVet | null | undefined, categoria: string | null): string | null {
+  if (!sede || !categoria) return null;
+  const precio = sede.precios[categoria];
+  return precio == null ? "Precio a consultar" : `Precio: ${pesos(precio)}`;
+}
+
 type Modo = "veterinaria" | "veterinario";
 
-function FilaVeterinario({ v, categoria, elegido, alTocar, detalle, distancia = null }: {
-  v: VeterinarioAcceso; categoria: string | null; elegido: boolean; alTocar: () => void; detalle?: string; distancia?: number | null;
+function FilaVeterinario({ v, categoria, elegido, alTocar, detalle, distancia = null, sede = null }: {
+  v: VeterinarioAcceso; categoria: string | null; elegido: boolean; alTocar: () => void;
+  detalle?: string; distancia?: number | null; sede?: SedeVet | null;
 }) {
   return (
     <Pressable
@@ -45,7 +53,13 @@ function FilaVeterinario({ v, categoria, elegido, alTocar, detalle, distancia = 
       <View style={{ flex: 1, minWidth: 0 }}>
         <Texto variante="cuerpo" peso="bold" numberOfLines={1}>{v.nombre}</Texto>
         <Texto variante="chico" tamano={12.5}>
-          {[distancia != null ? textoDistancia(distancia) : null, detalle, `${v.matricula} · ${textoEstadoVeterinario(v.estado)}`, `Turno de ${CatalogoMedico.textoDuracion(v.duracionDe(categoria))}`].filter(Boolean).join("\n")}
+          {[
+            distancia != null ? textoDistancia(distancia) : null,
+            detalle,
+            `${v.matricula} · ${textoEstadoVeterinario(v.estado)}`,
+            `Turno de ${CatalogoMedico.textoDuracion(v.duracionDe(categoria))}`,
+            textoPrecio(sede, categoria),
+          ].filter(Boolean).join("\n")}
         </Texto>
       </View>
       <Icono nombre={elegido ? "checkCirculo" : "chevronDerecha"} tamano={24} color={elegido ? Colores.primaryTeal : Colores.textGray} />
@@ -85,7 +99,7 @@ function TarjetaLugar({ l, categoria, abierto, alAbrir, veterinario, sedeId, alE
           {l.atienden.map((a) => (
             <FilaVeterinario
               key={a.vet.id} v={a.vet} categoria={categoria} detalle={textoHorarioSede(a.sede)} distancia={l.esVeterinaria ? null : distanciaASede(a.sede, origen)}
-              elegido={a.vet.nombre === veterinario && (sedeId == null || a.sede.id === sedeId)} alTocar={() => alElegir(a.vet, a.sede)}
+              sede={a.sede} elegido={a.vet.nombre === veterinario && (sedeId == null || a.sede.id === sedeId)} alTocar={() => alElegir(a.vet, a.sede)}
             />
           ))}
         </View>
@@ -178,11 +192,17 @@ export function ElegirDondeTurno({ categoria, tipoMascota, elegibles, veterinari
           <>
             {vetsFiltrados.length === 0 ? (
               <Texto variante="subtitulo" tamano={14}>No hay veterinarios con ese nombre.</Texto>
-            ) : vetsFiltrados.map((v) => (
-              <Tarjeta key={v.nombre} relleno={0} seleccionada={v.nombre === veterinario} estilo={{ marginBottom: 10, overflow: "hidden" }}>
-                <FilaVeterinario v={v} categoria={categoria} elegido={v.nombre === veterinario} alTocar={() => alElegirVeterinario(v)} distancia={distanciaVet(v)} />
-              </Tarjeta>
-            ))}
+            ) : vetsFiltrados.map((v) => {
+              const sedes = DuenoRepo.lugaresPara(v, categoria);
+              return (
+                <Tarjeta key={v.nombre} relleno={0} seleccionada={v.nombre === veterinario} estilo={{ marginBottom: 10, overflow: "hidden" }}>
+                  <FilaVeterinario
+                    v={v} categoria={categoria} elegido={v.nombre === veterinario} alTocar={() => alElegirVeterinario(v)}
+                    distancia={distanciaVet(v)} sede={sedes.length === 1 ? sedes[0] : null}
+                  />
+                </Tarjeta>
+              );
+            })}
             {elegido && elegido.sedes.length > 1 && lugaresDelElegido.length === 1 ? (
               <Texto variante="chico" tamano={13} style={{ marginTop: 4 }}>
                 {`${elegido.nombre} atiende ${categoria ?? "este servicio"} en ${textoLugarSede(lugaresDelElegido[0])}`}
@@ -195,6 +215,7 @@ export function ElegirDondeTurno({ categoria, tipoMascota, elegibles, veterinari
                   <Tarjeta key={s.id} onPress={() => alElegirSede(s)} seleccionada={sedeDelElegido?.id === s.id} relleno={14} estilo={{ marginTop: 8 }} accessibilityLabel={s.nombre}>
                     <Texto variante="cuerpo" peso="bold">{s.nombre}</Texto>
                     <Texto variante="chico">{[s.direccion, textoHorarioSede(s)].filter((x) => x.trim() !== "").join("\n")}</Texto>
+                    <Texto variante="chico" tamano={12.5} color={Colores.primaryTeal}>{textoPrecio(s, categoria)}</Texto>
                   </Tarjeta>
                 ))}
               </View>

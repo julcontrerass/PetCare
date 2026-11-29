@@ -17,7 +17,9 @@ function FilaToma({ toma, ahora }: { toma: TomaDelDia; ahora: LocalDateTime }) {
   const foco = useFoco();
   const atrasada = !toma.dada && toma.momento.isBefore(ahora);
   const detalle = toma.receta.dosis.trim() ? `${toma.receta.medicamento} ${toma.receta.dosis}` : toma.receta.medicamento;
-  const estado = toma.dada ? "Dada" : atrasada ? "Pendiente" : "Más tarde";
+  const estado = toma.dada
+    ? toma.dadaAt ? `Dada ${toma.dadaAt.horaTexto()}` : "Dada"
+    : atrasada ? "Pendiente" : "Más tarde";
   return (
     <Pressable
       accessibilityRole="checkbox"
