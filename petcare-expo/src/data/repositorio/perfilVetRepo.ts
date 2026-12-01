@@ -8,6 +8,7 @@ import { Imagenes } from "../imagenes";
 import type { JsonObject, NuevaSedeDto, PerfilDto } from "../remoto/dtos";
 import { lugaresDe, normalizarVeterinario } from "../remoto/dtos";
 import { Servicios } from "../servicios";
+import { ClinicasRepo } from "./clinicasRepo";
 import { CuentaActual } from "../cuentaActual";
 
 const sinVacio = (s: string): string | null => (s.trim() ? s : null);
@@ -73,6 +74,7 @@ class PerfilVetRepoImpl {
       servicios: sede.servicios,
       latitud: sede.latitud,
       longitud: sede.longitud,
+      clinica_id: sede.clinicaId,
     };
   }
 
@@ -82,9 +84,17 @@ class PerfilVetRepoImpl {
 
   agregarSede(sede: SedeVet): SedeVet | null {
     if (this.sedes.length >= this.MAX_SEDES) return null;
+    // El lugar "de siempre" (los datos del perfil, sin fila propia) pasa a ser un lugar más antes de sumar otro: si
+    // no, al existir uno real el de siempre deja de mostrarse y el consultorio desaparece. Es del consultorio propio.
+    const deSiempre = this.sedes.findIndex((x) => x.id.trim() === "");
+    const base = deSiempre >= 0
+      ? { ...this.sedes[deSiempre], id: nuevoId(), clinicaId: this.sedes[deSiempre].clinicaId ?? ClinicasRepo.consultorioPropio()?.id ?? null }
+      : null;
+    if (base) this.sedes[deSiempre] = base;
     const nueva: SedeVet = { ...sede, id: nuevoId() };
     this.sedes.push(nueva);
     void Servicios.escribir({ alFallar: this.recargarAlFallar }, async () => {
+      if (base) await Servicios.fuente.crearSede(this.sedeNueva(base.id, base));
       await Servicios.fuente.crearSede(this.sedeNueva(nueva.id, nueva));
     });
     return nueva;
@@ -117,6 +127,7 @@ class PerfilVetRepoImpl {
           servicios: sede.servicios,
           latitud: sede.latitud,
           longitud: sede.longitud,
+          clinica_id: sede.clinicaId,
         });
       }
     });
@@ -276,6 +287,7 @@ class PerfilVetRepoImpl {
           servicios: lugar.servicios ?? null,
           latitud: lugar.latitud ?? null,
           longitud: lugar.longitud ?? null,
+          clinicaId: lugar.clinica_id ?? null,
         }),
       );
     }

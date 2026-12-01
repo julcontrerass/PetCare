@@ -11,7 +11,7 @@ import type { VeterinarioAcceso } from "../../model/modelos";
 import { LocalDate } from "../../util/tiempo";
 import { nuevoId } from "../../util/uuid";
 import { CuentaActual } from "../cuentaActual";
-import type { AccesoDto, MascotaDto, TurnoDto } from "../remoto/dtos";
+import type { AccesoDto, HoraOcupadaDto, MascotaDto, TurnoDto } from "../remoto/dtos";
 import { Servicios } from "../servicios";
 import type { EstadoEvento } from "./agendaRepo";
 import { DuenoRepo } from "./duenoRepo";
@@ -144,6 +144,16 @@ class RecepcionAgendaRepoImpl {
   }
 
   /**
+   * Las horas que el veterinario ya tiene tomadas ese día en cualquier lado (también en lugares que esta recepción no
+   * maneja y por eso no ve): solo la hora y la duración, sin datos del turno.
+   */
+  private readonly ocupadasDelDia = new Map<string, HoraOcupadaDto[]>();
+
+  async cargarOcupadas(vetId: string, fecha: LocalDate): Promise<void> {
+    this.ocupadasDelDia.set(`${vetId}|${fecha.toString()}`, await Servicios.fuente.horariosOcupados(vetId, fecha.toString()));
+  }
+
+  /**
    * Horarios de inicio que ofrece el veterinario ese día en ese lugar para un turno de [duracionMin], y cuáles de
    * ellos no se pueden tomar (se pisan con otro turno suyo o con un bloqueo de su agenda, o ya pasaron). [ignorarId] es el turno que se mueve.
    */
@@ -156,10 +166,16 @@ class RecepcionAgendaRepoImpl {
     const tomados = this._turnos.filter(
       (t) => t.vetId === vet.id && t.id !== ignorarId && t.estado === "PENDIENTE" && t.fecha.equals(fecha),
     );
+    // Las de otros lugares: todas las del día menos las de los turnos que ya se ven (y el que se está moviendo)
+    const movido = ignorarId ? this._turnos.find((t) => t.id === ignorarId) ?? null : null;
+    const afuera = (this.ocupadasDelDia.get(`${vet.id}|${fecha.toString()}`) ?? [])
+      .map((o) => ({ hora: o.hora.slice(0, 5), duracionMin: o.duracion_min }))
+      .filter((o) => !(movido && movido.hora === o.hora));
     const ocupadas = horas.filter(
       (h) =>
         DuenoRepo.horaPasada(fecha, h) ||
         tomados.some((t) => DuenoRepo.seSuperponen(h, duracionMin, t.hora, t.duracionMin)) ||
+        afuera.some((o) => DuenoRepo.seSuperponen(h, duracionMin, o.hora, o.duracionMin)) ||
         BloqueosRepo.quePisa(vet.id, fecha, h, duracionMin) !== null,
     );
     return { horas, ocupadas };
@@ -176,9 +192,15 @@ class RecepcionAgendaRepoImpl {
       f.catalogoVeterinarios(), f.turnos(), f.mascotasDelVeterinario(), f.accesos(),
       BloqueosRepo.cargar([...ids]).catch(() => {}),
     ]);
+    // De cada veterinario, solo los lugares de las veterinarias de la cuenta (y el consultorio propio si es suyo)
+    const maneja = (vetId: string, sedeId: string | null | undefined) => {
+      const m = ClinicasRepo.lugaresQueManejo(vetId);
+      return sedeId ? m.sedes.has(sedeId) : m.propio;
+    };
     this._veterinarios = catalogo
       .filter((p) => ids.has(p.id))
       .map((p) => DuenoRepo.aVeterinario(p, "ACTIVO", []))
+      .map((v) => v.conSedes(v.sedes.filter((s) => maneja(v.id, s.id.trim() || null))))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
     const hoy = LocalDate.now();
@@ -190,10 +212,13 @@ class RecepcionAgendaRepoImpl {
       this._pacientesPorVet.set(a.veterinario_id, lista);
     }
     this._pacientes = new Map(mascotas.map((m) => [m.id, this.aPaciente(m)]));
-    this._turnos = turnos.filter((t) => t.veterinario_id != null && ids.has(t.veterinario_id)).map((t) => this.aTurno(t));
+    this._turnos = turnos
+      .filter((t) => t.veterinario_id != null && ids.has(t.veterinario_id) && maneja(t.veterinario_id, t.sede_id))
+      .map((t) => this.aTurno(t));
   }
 
   limpiar(): void {
+    this.ocupadasDelDia.clear();
     this._veterinarios = [];
     this._turnos = [];
     this._pacientes = new Map();

@@ -33,6 +33,20 @@ class ClinicasRepoImpl {
   /** Veterinarios cuya agenda maneja la cuenta, con la veterinaria por la que la maneja. */
   get agendas(): readonly AgendaManejadaDto[] { return this._agendas; }
 
+  /**
+   * Dónde maneja la agenda de ese veterinario: los lugares de él que son de sus veterinarias y si también los turnos
+   * sin lugar (su consultorio propio). Los demás turnos del veterinario no son de la recepción.
+   */
+  lugaresQueManejo(veterinarioId: string): { sedes: Set<string>; propio: boolean } {
+    const deEl = this._agendas.filter((a) => a.veterinario_id === veterinarioId);
+    return { sedes: new Set(deEl.flatMap((a) => a.sedes ?? [])), propio: deEl.some((a) => !!a.consultorio_propio) };
+  }
+
+  /** El consultorio propio del veterinario: la veterinaria donde es titular y atiende (se arma al darse de alta). */
+  consultorioPropio(): ClinicaDto | null {
+    return this.activas.find((c) => c.roles.includes("titular") && c.roles.includes("veterinario")) ?? null;
+  }
+
   /** Ids de los veterinarios cuya agenda maneja (sin repetir aunque estén en dos veterinarias suyas). */
   get veterinariosConAgenda(): string[] { return [...new Set(this._agendas.map((a) => a.veterinario_id))]; }
 

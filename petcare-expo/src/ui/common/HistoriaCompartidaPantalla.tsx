@@ -109,6 +109,12 @@ export default function HistoriaCompartidaPantalla({ token }: { token: string })
           <Dato etiqueta="Dueño" valor={p.propietario} />
         </View>
       </Tarjeta>
+      {SECCIONES.every((s) => (c.historia[s.clave] ?? []).length === 0) ? (
+        <EstadoVacio
+          icono="historial" estilo={{ marginTop: 12 }} titulo="Todavía no hay registros"
+          mensaje={`Cuando ${p.nombre} tenga consultas, vacunas o tratamientos cargados en PetCare van a aparecer en su historia.`}
+        />
+      ) : null}
       {SECCIONES.map((s) => {
         const lista = c.historia[s.clave] ?? [];
         if (lista.length === 0) return null;

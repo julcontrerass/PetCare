@@ -24,6 +24,23 @@ class EstadoAuthImpl {
     else this.pendiente = r;
   }
 
+  /**
+   * La pantalla donde se estaba cuando hubo que volver al ingreso (por ejemplo, al recargar la página): al retomar
+   * la sesión se vuelve ahí en vez de al inicio del rol.
+   */
+  private volverA: string | null = null;
+
+  recordarPantalla(ruta: string): void {
+    if (ruta.startsWith("/") && !ruta.startsWith("/auth")) this.volverA = ruta;
+  }
+
+  /** Devuelve (y olvida) la pantalla a la que hay que volver, si es del panel [base] ("/dueno", "/vet"...). */
+  tomarPantalla(base: string): string | null {
+    const r = this.volverA;
+    this.volverA = null;
+    return r && (r === base || r.startsWith(base + "/") || r.startsWith(base + "?")) ? r : null;
+  }
+
   /** Devuelve (y olvida) el registro que quedó esperando, si hay. */
   tomarPendiente(): RegistroTerminado | null {
     const r = this.pendiente;

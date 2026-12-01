@@ -4,9 +4,10 @@
  * servidor vuelve a validar todo al guardar (horario libre, tipo de animal, lugar).
  */
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 import { RecepcionAgendaRepo, type TurnoRecepcion } from "../../data/repositorio/recepcionAgendaRepo";
+import { Servicios } from "../../data/servicios";
 import { DuenoRepo } from "../../data/repositorio/duenoRepo";
 import { textoLugarSede, type VeterinarioAcceso } from "../../model/modelos";
 import { Errores } from "../../util/errores";
@@ -22,6 +23,8 @@ import { PantallaBase } from "../common/PantallaBase";
 import { SelectorFecha } from "../common/SelectorFecha";
 import { SelectorHora } from "../common/SelectorHora";
 import { Texto } from "../common/Texto";
+import { Colores } from "../common/tema";
+import { useSesionRequerida } from "../common/useSesionRequerida";
 import { useDatos } from "../common/useDatos";
 import { CampoSeleccion, CampoTocable, EtiquetaForm } from "../veterinario/ElementosVet";
 import { NavRecepcion } from "./navegacionRecepcion";
@@ -51,7 +54,22 @@ function FormularioTurno({ turno, vetInicial, mascotaInicial, alListo, alCancela
   const [guardando, setGuardando] = useState(false);
   const [errores, setErrores] = useState<{ paciente?: string; fecha?: string; hora?: string }>({});
 
+  useEffect(() => {
+    if (!vet || !fecha) return;
+    let vigente = true;
+    RecepcionAgendaRepo.cargarOcupadas(vet.id, fecha).then(() => { if (vigente) Servicios.avisarCambio(); }, () => {});
+    return () => { vigente = false; };
+  }, [vet, fecha]);
+
   if (!vet) return <EstadoVacio icono="veterinario" titulo="No hay veterinarios" mensaje="Todavía no trabajás para ningún veterinario." />;
+  if (vet.sedes.length === 0 && vets.length === 1) {
+    return (
+      <EstadoVacio
+        icono="sede" titulo={`${vet.nombre} todavía no atiende acá`}
+        mensaje="Cuando cargue un lugar de atención de esta veterinaria (desde su perfil) vas a poder darle turnos."
+      />
+    );
+  }
 
   const tipo = tipos[tipoIdx] ?? "Consulta";
   const sede = vet.sedes[sedeIdx] ?? null;
@@ -194,8 +212,17 @@ export function EditorTurnoRecepcion({ turno, alCerrar }: { turno: TurnoRecepcio
 
 /** Pantalla "Nuevo turno" (ruta `/recepcion/turno-nuevo`, con `vet` y `mascota` opcionales). */
 export function TurnoNuevoRecepcion() {
+  const activa = useSesionRequerida();
   useDatos();
   const { vet, mascota } = useLocalSearchParams<{ vet?: string; mascota?: string }>();
+  // Si se entró directo (se recargó la página), la agenda todavía no está: se pide y el formulario arranca después
+  const [lista, setLista] = useState(RecepcionAgendaRepo.veterinarios.length > 0);
+  useEffect(() => {
+    if (!activa || lista) return;
+    let vigente = true;
+    RecepcionAgendaRepo.cargar().catch(() => {}).finally(() => { if (vigente) setLista(true); });
+    return () => { vigente = false; };
+  }, [activa, lista]);
   // La pantalla se cierra (no se apila otra encima): así no quedan formularios viejos abiertos debajo
   const cerrar = () => {
     if (router.canGoBack()) router.back();
@@ -207,7 +234,11 @@ export function TurnoNuevoRecepcion() {
   };
   return (
     <PantallaBase titulo="Nuevo turno" alVolver={cerrar} formulario>
-      <FormularioTurno turno={null} vetInicial={vet ?? null} mascotaInicial={mascota ?? null} alListo={listo} alCancelar={cerrar} />
+      {activa && lista ? (
+        <FormularioTurno turno={null} vetInicial={vet ?? null} mascotaInicial={mascota ?? null} alListo={listo} alCancelar={cerrar} />
+      ) : (
+        <ActivityIndicator color={Colores.primaryTeal} style={{ marginTop: 40 }} />
+      )}
     </PantallaBase>
   );
 }

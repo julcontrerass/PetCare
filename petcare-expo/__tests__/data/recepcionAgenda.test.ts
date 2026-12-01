@@ -99,6 +99,38 @@ describe("Modo recepción", () => {
     expect(RecepcionAgendaRepo.pacientes(OTRO.id)).toHaveLength(0);
   });
 
+  it("solo maneja los turnos de los lugares de su veterinaria; las horas de los otros lugares aparecen ocupadas", async () => {
+    // Vera atiende en la veterinaria de Laura (Centro) y en otra (Norte), cada una con su lugar
+    const original = VERA.veterinarios;
+    const sede = (id: string, nombre: string, clinica: string) => ({
+      id, veterinario_id: VERA.id, nombre, direccion: null, dias_atencion: [1, 2, 3, 4, 5], hora_apertura: "09:00:00",
+      hora_cierre: "12:00:00", activa: true, created_at: id === "s-centro" ? "2026-01-01" : "2026-01-02", clinica_id: clinica,
+    });
+    VERA.veterinarios = { ...VERA.veterinarios!, sedes: [sede("s-centro", "Centro", "cli-centro"), sede("s-norte", "Norte", "cli-norte")] };
+    fuente.agregarClinica("cli-centro", "Centro", [[VERA.id, ["veterinario"]], [LAURA.id, ["recepcion"]]]);
+    fuente.agregarClinica("cli-norte", "Norte", [[VERA.id, ["titular", "veterinario"]]]);
+    const dia = proximoDiaHabil();
+    fuente.turnosGuardados.length = 0;
+    fuente.turnosGuardados.push(
+      { ...Escenario.turno("t-centro", "m-luna", dia.toString(), "09:00:00", VERA.id), sede_id: "s-centro" },
+      { ...Escenario.turno("t-norte", "m-luna", dia.toString(), "10:00:00", VERA.id), sede_id: "s-norte" },
+      // Sin lugar: es del consultorio propio de Vera (Norte, donde es titular), tampoco es de Laura
+      Escenario.turno("t-propio", "m-luna", dia.toString(), "11:00:00", VERA.id),
+    );
+    await ingresarComo(LAURA);
+    const vera = RecepcionAgendaRepo.veterinario(VERA.id)!;
+    expect(vera.sedes.map((x) => x.nombre)).toEqual(["Centro"]);
+    expect(RecepcionAgendaRepo.proximos().map((t) => t.id)).toEqual(["t-centro"]);
+
+    // El servidor dice qué horas tiene tomadas en todos lados (solo la hora): las de Norte también quedan ocupadas
+    fuente.ocupados = [{ hora: "09:00:00", duracion_min: 30 }, { hora: "10:00:00", duracion_min: 30 }, { hora: "11:00:00", duracion_min: 30 }];
+    await RecepcionAgendaRepo.cargarOcupadas(VERA.id, dia);
+    expect(RecepcionAgendaRepo.horarios(vera, dia, 30, "s-centro").ocupadas).toEqual(["09:00", "10:00", "11:00"]);
+    // Moviendo el turno de Centro, su propio horario queda libre
+    expect(RecepcionAgendaRepo.horarios(vera, dia, 30, "s-centro", "t-centro").ocupadas).toEqual(["10:00", "11:00"]);
+    VERA.veterinarios = original;
+  });
+
   it("los horarios que se pisan con otro turno del veterinario aparecen ocupados", async () => {
     vincular(VERA.id);
     await ingresarComo(LAURA);

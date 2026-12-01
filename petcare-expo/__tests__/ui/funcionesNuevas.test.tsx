@@ -4,6 +4,7 @@
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Sesion } from "../../src/data/sesion";
+import { EstadoAuth } from "../../src/ui/auth/estadoAuth";
 import { estadoAhora } from "../../src/model/abiertoAhora";
 import { crearSede } from "../../src/model/modelos";
 import { LocalDateTime } from "../../src/util/tiempo";
@@ -212,6 +213,32 @@ describe("Historia clínica compartida", () => {
 
     await render(<HistoriaCompartidaPantalla token={"b".repeat(64)} />);
     await waitFor(() => expect(screen.getByText("Este enlace ya no está disponible")).toBeTruthy());
+  });
+});
+
+describe("Recargar una pantalla", () => {
+  it("al retomar la sesión se vuelve a la pantalla donde se estaba, si es del mismo panel", () => {
+    EstadoAuth.recordarPantalla("/dueno/evento-nuevo?vez=1&fecha=2026-11-30");
+    expect(EstadoAuth.tomarPantalla("/vet")).toBeNull();
+    EstadoAuth.recordarPantalla("/dueno/mascota/m1");
+    expect(EstadoAuth.tomarPantalla("/dueno")).toBe("/dueno/mascota/m1");
+    // Se usa una sola vez y el ingreso no cuenta como pantalla para volver
+    expect(EstadoAuth.tomarPantalla("/dueno")).toBeNull();
+    EstadoAuth.recordarPantalla("/auth");
+    expect(EstadoAuth.tomarPantalla("/dueno")).toBeNull();
+  });
+});
+
+describe("Historia compartida sin registros", () => {
+  it("lo dice en vez de mostrar la historia vacía", async () => {
+    fuente().historiasGuardadas.push({
+      id: "hc-9", token: "c".repeat(64), vence_at: "2026-12-05T12:00:00Z", vistas: 0, created_at: "2026-11-28T12:00:00Z", mascota_id: "m1",
+      contenido: { paciente: { nombre: "Toby", especie: "Perro", raza: "", sexo: "", edad: "", peso: "", microchip: "", propietario: "Lucía" },
+        historia: { vacunas: [], desparasitaciones: [], procedimientos: [], medicamentos: [], consultas: [], documentos: [] }, emitida: "2026-11-28" } as never,
+      revocada: false,
+    });
+    await render(<HistoriaCompartidaPantalla token={"c".repeat(64)} />);
+    await waitFor(() => expect(screen.getByText("Todavía no hay registros")).toBeTruthy());
   });
 });
 

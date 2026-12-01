@@ -6,6 +6,7 @@
  */
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { ClinicasRepo } from "../../data/repositorio/clinicasRepo";
 import { PerfilVetRepo } from "../../data/repositorio/perfilVetRepo";
 import { crearSede, textoHorarioSede, textoServiciosSede, type SedeVet } from "../../model/modelos";
 import { ChipRegistro, GrupoChips } from "../auth/ChipRegistro";
@@ -53,6 +54,10 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
   const [nombre, setNombre] = useState(sede?.nombre ?? "");
   const [errorNombre, setErrorNombre] = useState<string | null>(null);
   const [direccion, setDireccion] = useState(sede?.direccion ?? "");
+  // De qué veterinaria es este lugar: así su recepción maneja esos turnos (y solo esos)
+  const veterinarias = ClinicasRepo.activas.filter((c) => c.roles.includes("veterinario"));
+  const propia = veterinarias.find((c) => c.roles.includes("titular")) ?? veterinarias[0] ?? null;
+  const [clinicaId, setClinicaId] = useState<string | null>(sede ? sede.clinicaId : propia?.id ?? null);
   const [ubicacion, setUbicacion] = useState(sede?.latitud != null && sede?.longitud != null ? { latitud: sede.latitud, longitud: sede.longitud } : null);
   const [apertura, setApertura] = useState(sede?.apertura ?? "09:00");
   const [cierre, setCierre] = useState(sede?.cierre ?? "18:00");
@@ -86,7 +91,7 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
 
   const guardar = () => {
     const nuevo = crearSede({ id: sede?.id ?? "", nombre: nombre.trim(), direccion: direccion.trim(), dias: [...dias].sort((a, b) => a - b), apertura, cierre, ...deEsteLugar,
-      clinicaId: sede?.clinicaId ?? null, latitud: ubicacion?.latitud ?? null, longitud: ubicacion?.longitud ?? null,
+      clinicaId, latitud: ubicacion?.latitud ?? null, longitud: ubicacion?.longitud ?? null,
     });
     if (nuevo.nombre.trim() === "") {
       setErrorNombre("Ingresá el nombre de la veterinaria");
@@ -111,6 +116,19 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
         onChangeText={(t) => { setDireccion(t); setUbicacion(null); }} autoCapitalize="words"
       />
       <MarcarEnMapa direccion={direccion} ubicacion={ubicacion} alCambiar={setUbicacion} />
+      {veterinarias.length > 1 ? (
+        <>
+          <Texto variante="etiqueta" style={estilos.etiqueta}>¿De qué veterinaria es?</Texto>
+          <GrupoChips espacioVertical={4}>
+            {veterinarias.map((c) => (
+              <ChipRegistro key={c.id} texto={c.nombre} marcado={clinicaId === c.id} alCambiar={() => setClinicaId(c.id)} />
+            ))}
+          </GrupoChips>
+          <Texto variante="chico" tamano={12.5} style={{ marginTop: 4 }}>
+            La recepción de esa veterinaria va a poder dar y manejar los turnos de este lugar.
+          </Texto>
+        </>
+      ) : null}
 
       <Texto variante="etiqueta" style={estilos.etiqueta}>Días de atención</Texto>
       <GrupoChips espacioVertical={4}>

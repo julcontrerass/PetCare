@@ -8,6 +8,7 @@ import { Sesion, type Resultado, type Rol } from "../../data/sesion";
 import { Errores } from "../../util/errores";
 import { Avisos } from "../common/Avisos";
 import { HojaLista } from "../common/HojaLista";
+import { EstadoAuth } from "./estadoAuth";
 
 /** La ruta del panel de cada modo (las crean los grupos de dueño, veterinario y administrador). */
 export function rutaDelRol(rol: Rol): "/dueno" | "/vet" | "/recepcion" | "/admin" {
@@ -38,9 +39,12 @@ export function useAtenderCuenta(): AtencionDeCuenta {
 
   const atender = useCallback((resultado: Resultado) => {
     switch (resultado.tipo) {
-      case "listo":
-        router.replace(rutaDelRol(resultado.rol));
+      case "listo": {
+        // Si se recargó una pantalla del panel, se vuelve a esa; si no, al inicio del rol
+        const base = rutaDelRol(resultado.rol);
+        router.replace((EstadoAuth.tomarPantalla(base) ?? base) as typeof base);
         break;
+      }
       case "bloqueada":
         Avisos.error(resultado.mensaje, "No podés ingresar");
         break;

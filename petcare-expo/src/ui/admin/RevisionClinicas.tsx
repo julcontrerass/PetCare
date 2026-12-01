@@ -40,7 +40,9 @@ function BotonDocumento({ titulo, ruta }: { titulo: string; ruta: string | null 
   }
   return (
     <Boton
-      titulo={`Ver ${titulo.toLowerCase()}`} icono="documento" variante="secundario" alto={40} estilo={{ flex: 1 }}
+      titulo={`Ver ${titulo.toLowerCase()}`} icono="documento" variante="secundario" alto={40}
+      // Si no entran los dos en una fila, uno debajo del otro (el texto no se corta)
+      estilo={{ flexGrow: 1, flexBasis: 220 }}
       onPress={() => void ArchivosUi.abrir(BUCKET_HABILITACIONES, ruta, extensionDe(ruta))}
     />
   );
@@ -216,7 +218,7 @@ const estilos = StyleSheet.create({
   textos: { flex: 1, minWidth: 0, marginLeft: 12 },
   bloque: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: Colores.dividerLight },
   documentos: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
-  documento: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  documento: { flexGrow: 1, flexBasis: 220, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   documentoFalta: { backgroundColor: Colores.lightRed },
   botones: { flexDirection: "row", gap: 10, marginTop: 12 },
 });

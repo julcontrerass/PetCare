@@ -202,6 +202,7 @@ export interface NuevaSedeDto {
   servicios?: string[] | null;
   latitud?: number | null;
   longitud?: number | null;
+  clinica_id?: string | null;
 }
 
 /** La cuenta está activa y su rol de veterinario fue aprobado: puede atender y aparece en el catálogo. */
@@ -487,6 +488,10 @@ export interface AgendaManejadaDto {
   clinica_id: string;
   clinica_nombre: string;
   veterinario_id: string;
+  /** Los lugares del veterinario que son de esa veterinaria: solo esos turnos maneja la recepción. */
+  sedes?: string[];
+  /** Es el consultorio propio del veterinario (es titular): también maneja sus turnos sin lugar. */
+  consultorio_propio?: boolean;
 }
 
 /** Lo que se carga para crear la cuenta de una persona del equipo (Edge Function crear-cuenta-miembro). */

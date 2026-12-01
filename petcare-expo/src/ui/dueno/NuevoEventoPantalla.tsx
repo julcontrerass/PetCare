@@ -127,7 +127,7 @@ function CampoElegir({ icono, texto, etiqueta, alTocar }: { icono: "calendario" 
 }
 
 /** Dato del resumen del turno (veterinario, observaciones). */
-function FilaResumen({ icono, etiqueta, valor, divisor }: { icono: "veterinario" | "documento"; etiqueta: string; valor: string; divisor?: boolean }) {
+function FilaResumen({ icono, etiqueta, valor, divisor }: { icono: "veterinario" | "documento" | "sede"; etiqueta: string; valor: string; divisor?: boolean }) {
   return (
     <>
       {divisor ? <View style={estilos.divisor} /> : null}
@@ -543,7 +543,8 @@ export default function NuevoEventoPantalla({ fecha: fechaPedida, mascota: masco
     }
   };
 
-  const lugar = vet && vet.sedes.length > 1 ? sede : null;
+  // Dónde es el turno: siempre que se sepa (el dueño puede haberlo elegido por veterinaria)
+  const lugar = vet ? sede ?? vet.sedes[0] ?? null : null;
   const duracionResumen = duracion;
 
   const paso3 = (
@@ -572,7 +573,8 @@ export default function NuevoEventoPantalla({ fecha: fechaPedida, mascota: masco
       </LinearGradient>
 
       <Tarjeta relleno={16} estilo={{ marginTop: 14, paddingVertical: 4 }}>
-        <FilaResumen icono="veterinario" etiqueta="Veterinario" valor={(veterinario ?? "") + (lugar ? `\n${textoLugarSede(lugar)}` : "")} />
+        <FilaResumen icono="veterinario" etiqueta="Veterinario" valor={veterinario ?? ""} />
+        {lugar ? <FilaResumen icono="sede" etiqueta="Lugar" valor={textoLugarSede(lugar)} divisor /> : null}
         <FilaResumen icono="documento" etiqueta="Observaciones" valor={observaciones === "" ? "Sin observaciones" : observaciones} divisor />
       </Tarjeta>
 

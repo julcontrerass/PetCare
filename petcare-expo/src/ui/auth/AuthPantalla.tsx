@@ -7,7 +7,7 @@
  */
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Servicios } from "../../data/servicios";
 import { Sesion } from "../../data/sesion";
 import { Errores } from "../../util/errores";
@@ -398,12 +398,15 @@ export default function AuthPantalla() {
   const { vista: vistaInicial } = useLocalSearchParams<{ vista?: string }>();
   const [vista, setVista] = useState<Vista>(vistaInicial === "login" ? "login" : "inicio");
   const [emailInicial, setEmailInicial] = useState("");
+  // Mientras se busca una sesión guardada no se muestra el ingreso (al recargar una pantalla no parpadea)
+  const [retomando, setRetomando] = useState(true);
   const { atender, hojaModo } = useAtenderCuenta();
   // En escritorio no hay paso de bienvenida: el formulario de ingreso ya ocupa la pantalla con la marca al costado
   const escritorio = useEscritorio();
   const vistaVisible: Vista = escritorio && vista === "inicio" ? "login" : vista;
 
   const irALogin = useCallback((email = "") => {
+    setRetomando(false);
     setEmailInicial(email);
     setVista("login");
   }, []);
@@ -445,6 +448,7 @@ export default function AuthPantalla() {
     // Si la app se abrió con un registro ya terminado se sigue ese camino; si no, se retoma la sesión guardada
     const pendiente = EstadoAuth.tomarPendiente();
     if (pendiente) {
+      setRetomando(false);
       void ultimaCuentaCreada.current(pendiente);
     } else {
       /** Si el teléfono todavía tiene una sesión abierta, entra directo al panel que corresponde. */
@@ -452,8 +456,10 @@ export default function AuthPantalla() {
         try {
           const resultado = await Sesion.restaurar();
           if (resultado) atender(resultado);
+          if (!resultado || resultado.tipo !== "listo") setRetomando(false);
         } catch {
           // sin sesión que retomar
+          setRetomando(false);
         }
       })();
     }
@@ -462,6 +468,14 @@ export default function AuthPantalla() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (retomando) {
+    return (
+      <View style={estilos.retomando}>
+        <ActivityIndicator color={Colores.primaryTeal} accessibilityLabel="Retomando tu sesión" />
+      </View>
+    );
+  }
 
   return (
     <>
@@ -477,6 +491,7 @@ export default function AuthPantalla() {
 }
 
 const estilos = StyleSheet.create({
+  retomando: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: Colores.loginBg },
   enlace: { minHeight: 36, justifyContent: "center" },
   bienvenida: { flex: 1 },
   bienvenidaLogo: { alignSelf: "center", marginTop: 24 },

@@ -292,6 +292,17 @@ export class VeterinarioAcceso {
     this.telefono = opciones.telefono ?? null;
   }
 
+  /** El mismo veterinario con solo esos lugares (los que maneja una recepción). */
+  conSedes(sedes: SedeVet[]): VeterinarioAcceso {
+    const otro = new VeterinarioAcceso(this.nombre, this.usuario, this.email, this.matricula, this.especialidad, this.estado, this.mascotas, {
+      id: this.id, fotoPath: this.fotoPath, especialidades: this.especialidades, diasAtencion: this.diasAtencion, apertura: this.apertura,
+      cierre: this.cierre, tiposAnimales: this.tiposAnimales, duraciones: this.duraciones, sedes, telefono: this.telefono,
+    });
+    otro.venceEl = this.venceEl;
+    otro.vencido = this.vencido;
+    return otro;
+  }
+
   /** El lugar con ese id; si no se indica (o ya no existe) el principal. */
   sede(id: string | null | undefined): SedeVet | null {
     return this.sedes.find((s) => s.id === id) ?? this.sedes[0] ?? null;

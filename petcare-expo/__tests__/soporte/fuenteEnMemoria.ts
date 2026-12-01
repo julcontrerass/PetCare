@@ -190,8 +190,8 @@ export class FuenteEnMemoria extends FuenteBase {
   override async crearSede(sede: NuevaSedeDto): Promise<void> {
     this.llamadas.push(`crearSede:${sede.nombre}`);
     this.cambiarSedes(sede.veterinario_id, (actuales) => {
-      // Una sede "de siempre" (sin id) pasa a ser real al agregar la segunda
-      const reales = actuales.map((s, i) => (s.id.trim() === "" ? { ...s, id: `sede-base-${i}` } : s));
+      // Como en la base: el lugar "de siempre" no es una fila; con una fila real deja de mostrarse (la app lo guarda antes)
+      const reales = actuales.filter((s) => s.id.trim() !== "");
       return [
         ...reales,
         {
@@ -206,6 +206,7 @@ export class FuenteEnMemoria extends FuenteBase {
           created_at: `2026-01-${String(reales.length + 1).padStart(2, "0")}`,
           latitud: sede.latitud ?? null,
           longitud: sede.longitud ?? null,
+          clinica_id: sede.clinica_id ?? null,
         },
       ];
     });
@@ -231,6 +232,7 @@ export class FuenteEnMemoria extends FuenteBase {
             servicios: Array.isArray(cambios["servicios"]) ? (cambios["servicios"] as unknown[]).map(String) : "servicios" in cambios ? null : s.servicios,
             latitud: "latitud" in cambios ? (cambios["latitud"] as number | null) : s.latitud,
             longitud: "longitud" in cambios ? (cambios["longitud"] as number | null) : s.longitud,
+            clinica_id: "clinica_id" in cambios ? (cambios["clinica_id"] as string | null) : s.clinica_id,
           };
         }),
       );
@@ -818,7 +820,8 @@ export class FuenteEnMemoria extends FuenteBase {
         // Un veterinario en revisión todavía no tiene agenda
         const perfil = [...this.perfiles, this.yo].find((p) => p.id === v.cuenta_id);
         if (v.cuenta_id !== this.yo.id && perfil && this.esVetActivo(perfil)) {
-          r.push({ clinica_id: c.id, clinica_nombre: c.nombre, veterinario_id: v.cuenta_id });
+          const sedes = (perfil.veterinarios?.sedes ?? []).filter((s) => s.clinica_id === c.id && s.activa !== false).map((s) => s.id);
+          r.push({ clinica_id: c.id, clinica_nombre: c.nombre, veterinario_id: v.cuenta_id, sedes, consultorio_propio: v.roles.includes("titular") });
         }
       }
     }
