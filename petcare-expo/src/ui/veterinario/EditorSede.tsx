@@ -6,8 +6,10 @@
  */
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { CatalogoMedico } from "../../data/catalogoMedico";
 import { ClinicasRepo } from "../../data/repositorio/clinicasRepo";
 import { PerfilVetRepo } from "../../data/repositorio/perfilVetRepo";
+import { leerNumero } from "../../model/comercio";
 import { crearSede, textoHorarioSede, textoServiciosSede, type SedeVet } from "../../model/modelos";
 import { ChipRegistro, GrupoChips } from "../auth/ChipRegistro";
 import { SelectorHoraLibre } from "../auth/SelectorHoraLibre";
@@ -68,8 +70,17 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
   const ofrecidos = PerfilVetRepo.serviciosOfrecidos();
   const [soloAlgunos, setSoloAlgunos] = useState(!!sede?.servicios);
   const [servicios, setServicios] = useState<string[]>(sede?.servicios ?? []);
+  const [precios, setPrecios] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      CatalogoMedico.practicasParaSede(ofrecidos, !!sede?.servicios, sede?.servicios ?? []).map((nombre) => [
+        nombre, sede?.precios[nombre] == null ? "" : String(sede.precios[nombre]).replace(".", ","),
+      ]),
+    ),
+  );
+  const [errorPrecio, setErrorPrecio] = useState<string | null>(null);
   const [eligiendo, setEligiendo] = useState<"apertura" | "cierre" | "pausaDesde" | "pausaHasta" | null>(null);
   const refNombre = useRef<EntradaTexto>(null);
+  const practicasPrecio = CatalogoMedico.practicasParaSede(ofrecidos, soloAlgunos, servicios);
 
   /** Lo que se ve debajo de los horarios: cómo queda el lugar o, si falta algo, qué es. */
   const problema = (): string | null => {
@@ -90,8 +101,20 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
     setDias((a) => (marcado ? [...new Set([...a, d])] : a.filter((x) => x !== d)));
 
   const guardar = () => {
+    const preciosGuardados: Record<string, number> = {};
+    for (const practica of practicasPrecio) {
+      const escrito = precios[practica]?.trim() ?? "";
+      if (escrito === "") continue;
+      const valor = leerNumero(escrito);
+      if (valor == null || valor < 0 || Math.abs(valor * 100 - Math.round(valor * 100)) > 1e-8) {
+        setErrorPrecio(practica);
+        return;
+      }
+      preciosGuardados[practica] = Math.round(valor * 100) / 100;
+    }
+    setErrorPrecio(null);
     const nuevo = crearSede({ id: sede?.id ?? "", nombre: nombre.trim(), direccion: direccion.trim(), dias: [...dias].sort((a, b) => a - b), apertura, cierre, ...deEsteLugar,
-      clinicaId, latitud: ubicacion?.latitud ?? null, longitud: ubicacion?.longitud ?? null,
+      precios: preciosGuardados, clinicaId, latitud: ubicacion?.latitud ?? null, longitud: ubicacion?.longitud ?? null,
     });
     if (nuevo.nombre.trim() === "") {
       setErrorNombre("Ingresá el nombre de la veterinaria");
@@ -184,6 +207,25 @@ export function EditorSede({ sede, alGuardar, alEliminar, alCerrar }: EditorSede
           ) : null}
         </>
       ) : null}
+      <Texto variante="etiqueta" style={estilos.etiqueta}>Valores de consultas y prácticas</Texto>
+      <Texto variante="chico" tamano={12.5}>
+        Cargá el precio en pesos para este lugar. Si lo dejás vacío, el dueño verá “Precio a consultar”.
+      </Texto>
+      {practicasPrecio.map((practica) => (
+        <Campo
+          key={practica}
+          estilo={estilos.campo}
+          etiqueta={`Precio · ${practica}`}
+          placeholder="Ej: 15000 o 15000,50"
+          value={precios[practica] ?? ""}
+          onChangeText={(valor) => {
+            setPrecios((actuales) => ({ ...actuales, [practica]: valor }));
+            if (errorPrecio === practica) setErrorPrecio(null);
+          }}
+          error={errorPrecio === practica ? "Ingresá un valor no negativo con hasta dos decimales." : null}
+          keyboardType="decimal-pad"
+        />
+      ))}
       <Texto variante="cuerpo" tamano={13.5} color={error == null ? Colores.tealDark : Colores.dangerRed} style={estilos.resumen}>{resumen}</Texto>
 
       <Boton titulo="Guardar" alto={50} estilo={{ marginTop: 18 }} onPress={guardar} />

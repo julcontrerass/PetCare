@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Dimensions, KeyboardAvoidingView, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icono } from "./Icono";
-import { Colores, sombra } from "./tema";
+import { Colores, sombra, useTema } from "./tema";
 import { useMargenes } from "./Margenes";
 import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useEscritorio, useFoco, useTeclaEscape } from "./Web";
 
@@ -51,6 +51,7 @@ function BotonCerrar({ alTocar }: { alTocar: () => void }) {
 export function HojaInferior({
   visible, alCerrar, children, alturaMaxima = 0.9, scroll = true, pie, anchoMaximo = ANCHO_COLUMNA, cancelable = true, lateral = false,
 }: HojaInferiorProps) {
+  useTema();
   const [montada, setMontada] = useState(visible);
   const progreso = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const arrastre = useRef(new Animated.Value(0)).current;
@@ -121,7 +122,7 @@ export function HojaInferior({
         behavior="padding" pointerEvents="box-none"
         style={modo === "hoja" ? estilos.columna : modo === "centrada" ? estilos.columnaCentrada : estilos.columnaLateral}
       >
-        <Animated.View accessibilityViewIsModal style={formaYMovimiento}>
+        <Animated.View accessibilityViewIsModal style={[formaYMovimiento, { backgroundColor: Colores.white }]}>
           {modo === "hoja" ? (
             <View {...(cancelable ? gesto.panHandlers : {})} style={estilos.zonaManija} accessibilityLabel="Arrastrá hacia abajo para cerrar">
               <View style={estilos.manija} />

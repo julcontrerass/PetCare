@@ -32,7 +32,7 @@ import { Tarjeta } from "../common/Tarjeta";
 import { DialogoMultiple } from "../veterinario/DialogosPerfilVet";
 import { TarjetaPermiso } from "../common/TarjetaPermiso";
 import { Texto } from "../common/Texto";
-import { Colores, sombra } from "../common/tema";
+import { Colores, Tema, sombra, useTema } from "../common/tema";
 import { useDatos } from "../common/useDatos";
 import { useSesionRequerida } from "../common/useSesionRequerida";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
@@ -96,6 +96,7 @@ function pedirAltaVeterinario() {
 export default function PerfilPantalla() {
   useSesionRequerida();
   useDatos();
+  useTema();
   const [, setTick] = useState(0);
   const redibujar = () => setTick((t) => t + 1);
   const perfil = DuenoRepo.perfil;
@@ -323,6 +324,11 @@ export default function PerfilPantalla() {
       <Texto variante="titulo" tamano={17} style={{ marginTop: 22 }} accessibilityRole="header">Cuenta</Texto>
       <Tarjeta relleno={16} estilo={{ marginTop: 10, paddingVertical: 4 }}>
         <FilaCuenta icono="editar" texto="Editar datos personales" alTocar={() => NavDueno.irAEditarPerfil()} />
+        <FilaCuenta
+          icono="notificacion"
+          texto={Tema.oscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          alTocar={() => void Tema.alternar()} divisor
+        />
         {modo ? <FilaCuenta icono="veterinario" texto={modo.texto} alTocar={modo.alTocar} divisor /> : null}
         <FilaCuenta icono="candado" texto="Cambiar contraseña" alTocar={abrirPassword} divisor />
         <FilaCuenta icono="medico" texto="Veterinarios con acceso" alTocar={() => NavDueno.irAVeterinarios()} divisor />

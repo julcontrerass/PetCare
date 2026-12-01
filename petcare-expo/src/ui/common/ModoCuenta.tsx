@@ -10,7 +10,7 @@ import { ClinicasRepo } from "../../data/repositorio/clinicasRepo";
 import { Sesion } from "../../data/sesion";
 import { Avatar } from "./Avatar";
 import { Icono, type NombreIcono } from "./Icono";
-import { Colores } from "./tema";
+import { Colores, useTema } from "./tema";
 import { Texto } from "./Texto";
 
 export type ModoCuenta = "dueno" | "veterinario" | "titular" | "administracion" | "recepcion" | "admin";
@@ -54,13 +54,14 @@ export function InsigniaModo({ modo = modoActual(), estilo, grande = false }: { 
 
 /** La cuenta al pie del menú lateral: foto, nombre y rol (con la veterinaria, si es del modo de la veterinaria). */
 export function TarjetaCuenta() {
+  useTema();
   const modo = modoActual();
   const perfil = Sesion.perfil;
   if (!modo || !perfil) return null;
   const m = MODOS[modo];
   const clinica = modo === "titular" || modo === "administracion" || modo === "recepcion" ? ClinicasRepo.principal?.nombre : null;
   return (
-    <View style={estilos.cuenta} accessibilityLabel={`${perfil.nombre}, ${m.titulo}${clinica ? ` en ${clinica}` : ""}`}>
+    <View style={[estilos.cuenta, { backgroundColor: Colores.loginBg }]} accessibilityLabel={`${perfil.nombre}, ${m.titulo}${clinica ? ` en ${clinica}` : ""}`}>
       <View>
         <Avatar nombre={perfil.nombre} fotoPath={perfil.foto_path ?? null} tamano={38} />
         <View style={[estilos.sello, { backgroundColor: m.color }]}>

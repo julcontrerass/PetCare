@@ -202,6 +202,7 @@ export class FuenteEnMemoria extends FuenteBase {
           dias_atencion: sede.dias_atencion,
           hora_apertura: sede.hora_apertura,
           hora_cierre: sede.hora_cierre,
+          precios: sede.precios ?? {},
           activa: true,
           created_at: `2026-01-${String(reales.length + 1).padStart(2, "0")}`,
           latitud: sede.latitud ?? null,
@@ -220,6 +221,13 @@ export class FuenteEnMemoria extends FuenteBase {
         actuales.map((s) => {
           if (s.id !== id) return s;
           const dias = cambios["dias_atencion"];
+          const jsonPrecios = cambios["precios"];
+          const precios: Record<string, number> = {};
+          if (jsonPrecios != null && typeof jsonPrecios === "object" && !Array.isArray(jsonPrecios)) {
+            for (const [nombre, valor] of Object.entries(jsonPrecios)) {
+              if (typeof valor === "number" && Number.isFinite(valor) && valor >= 0) precios[nombre] = valor;
+            }
+          }
           return {
             ...s,
             nombre: texto(cambios, "nombre") ?? s.nombre,
@@ -230,6 +238,7 @@ export class FuenteEnMemoria extends FuenteBase {
             pausa_desde: "pausa_desde" in cambios ? texto(cambios, "pausa_desde") : s.pausa_desde,
             pausa_hasta: "pausa_hasta" in cambios ? texto(cambios, "pausa_hasta") : s.pausa_hasta,
             servicios: Array.isArray(cambios["servicios"]) ? (cambios["servicios"] as unknown[]).map(String) : "servicios" in cambios ? null : s.servicios,
+            precios: "precios" in cambios ? precios : s.precios,
             latitud: "latitud" in cambios ? (cambios["latitud"] as number | null) : s.latitud,
             longitud: "longitud" in cambios ? (cambios["longitud"] as number | null) : s.longitud,
             clinica_id: "clinica_id" in cambios ? (cambios["clinica_id"] as string | null) : s.clinica_id,

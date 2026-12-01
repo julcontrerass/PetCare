@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import { Colores } from "../common/tema";
+import { Colores, useTema } from "../common/tema";
 
 const FRACCION_SUPERIOR = 0.35;
 const DESPLAZAMIENTO_INFERIOR = 70;
@@ -17,6 +17,7 @@ const ALTO_IMAGEN = 1536;
 const FONDO = require("../../../assets/images/fondo_login.png") as number;
 
 export function FondoLogin() {
+  useTema();
   const [medida, setMedida] = useState({ w: 0, h: 0 });
   const alMedir = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -34,7 +35,7 @@ export function FondoLogin() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={alMedir}
-      style={estilos.raiz}
+      style={[estilos.raiz, { backgroundColor: Colores.loginBg }]}
     >
       {w > 0 && h > 0 ? (
         <>

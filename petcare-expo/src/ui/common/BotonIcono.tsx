@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
-import { Colores, sombra } from "./tema";
+import { Colores, sombra, useTema } from "./tema";
 import { Diseno } from "./Diseno";
 import { Icono, type NombreIcono } from "./Icono";
 import { cursorTocable, estiloFoco, useFoco } from "./Web";
@@ -18,6 +18,7 @@ export interface BotonIconoProps {
 
 /** Botón redondo con un ícono (volver, agregar, cerrar). Área táctil de al menos 44 dp. */
 export function BotonIcono({ icono, onPress, accessibilityLabel, fondo = "blanco", color = Colores.brandNavy, tamano = 22, estilo }: BotonIconoProps) {
+  useTema();
   const foco = useFoco();
   return (
     <Pressable
@@ -28,7 +29,11 @@ export function BotonIcono({ icono, onPress, accessibilityLabel, fondo = "blanco
       {...foco.props}
       style={({ pressed }) => [
         estilos.base,
-        fondo === "blanco" ? estilos.blanco : fondo === "suave" ? estilos.suave : null,
+        fondo === "blanco"
+          ? [{ backgroundColor: Colores.white, ...sombra(1) }]
+          : fondo === "suave"
+            ? [{ backgroundColor: Colores.lightTeal, borderRadius: 12 }]
+            : null,
         pressed ? { opacity: 0.8 } : null,
         cursorTocable,
         estiloFoco(foco.enfocado),

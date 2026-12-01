@@ -28,6 +28,8 @@ export interface SedeDto {
   pausa_hasta?: string | null;
   /** Lo que ofrece en este lugar; null = todo lo que ofrece. */
   servicios?: string[] | null;
+  /** Precio en pesos argentinos por servicio; las prácticas sin clave no tienen precio informado. */
+  precios?: Record<string, number> | null;
   /** La veterinaria a la que pertenece este lugar (null: consultorio propio sin veterinaria). */
   clinica_id?: string | null;
   /** Dónde está en el mapa (las dos o ninguna); la marca el veterinario confirmando el pin. */
@@ -152,6 +154,7 @@ export function normalizarSede(s: Partial<SedeDto> & { id: string; nombre: strin
     pausa_desde: s.pausa_desde ?? null,
     pausa_hasta: s.pausa_hasta ?? null,
     servicios: s.servicios ?? null,
+    precios: s.precios ?? {},
     clinica_id: s.clinica_id ?? null,
     latitud: s.latitud ?? null,
     longitud: s.longitud ?? null,
@@ -200,6 +203,7 @@ export interface NuevaSedeDto {
   pausa_desde?: string | null;
   pausa_hasta?: string | null;
   servicios?: string[] | null;
+  precios?: Record<string, number> | null;
   latitud?: number | null;
   longitud?: number | null;
   clinica_id?: string | null;

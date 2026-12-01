@@ -38,7 +38,7 @@ export function Campo({
       <View
         style={[
           estilos.caja,
-          { borderRadius: forma === "pildora" ? 30 : 16, borderColor: borde },
+          { borderRadius: forma === "pildora" ? 30 : 16, borderColor: borde, backgroundColor: Colores.white },
           multilinea ? estilos.cajaMultilinea : null,
           !editable ? estilos.apagado : null,
         ]}
@@ -63,7 +63,7 @@ export function Campo({
             onBlur?.(e);
           }}
           {...resto}
-          style={[estilos.entrada, multilinea ? estilos.entradaMultilinea : null, sinContorno]}
+          style={[estilos.entrada, { color: Colores.brandNavy }, multilinea ? estilos.entradaMultilinea : null, sinContorno]}
         />
         {contrasena ? (
           <Pressable

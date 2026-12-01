@@ -361,6 +361,7 @@ describe("HomeAdmin: actividad y cuenta", () => {
     expect(screen.getByText("1 activos de 2")).toBeTruthy();
     expect(screen.getByText("1 dueños · 1 mascotas")).toBeTruthy();
     expect(screen.getByText("1 pendiente")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cambiar a modo oscuro" })).toBeTruthy();
 
     await fireEvent.press(screen.getByText("Cerrar sesión"));
     expect(Avisos.estado.carteles[0].titulo).toBe("¿Cerrar sesión?");

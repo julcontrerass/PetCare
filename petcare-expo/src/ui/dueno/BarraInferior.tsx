@@ -9,7 +9,7 @@ import { Icono, type NombreIcono } from "../common/Icono";
 import { useMargenes } from "../common/Margenes";
 import { MenuLateral } from "../common/MenuLateral";
 import { useDatos } from "../common/useDatos";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, useTema } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useFoco, useTeclaEscape } from "../common/Web";
 import { EstadoDueno } from "./estadoDueno";
@@ -58,6 +58,7 @@ const PresionableAnimado = Animated.createAnimatedComponent(Pressable);
 
 /** La barra: la pestaña activa se pinta de teal; con el menú "Más" abierto se marca "Más". */
 export function BarraInferior({ ruta }: BarraInferiorProps) {
+  useTema();
   const margenes = useMargenes();
   const menu = useMenuMasAbierto();
   const actual = pestanaDeRuta(ruta);
@@ -71,7 +72,7 @@ export function BarraInferior({ ruta }: BarraInferiorProps) {
   };
   return (
     <View style={estilos.exterior}>
-      <View style={[estilos.barra, { height: ALTO_BARRA + margenes.bottom, paddingBottom: margenes.bottom }]}>
+      <View style={[estilos.barra, { height: ALTO_BARRA + margenes.bottom, paddingBottom: margenes.bottom, backgroundColor: Colores.white }]}>
         <ItemPestana
           p={PESTANAS[0]} activa={!menu && actual === "inicio"}
           alTocar={() => { if (actual === "inicio" && !menu) return; MenuMas.cerrar(); PESTANAS[0].ir(); }}
@@ -156,7 +157,7 @@ export function MenuMasOverlay() {
     <View style={[estilos.velo, { bottom: ALTO_BARRA + margenes.bottom }]} pointerEvents="box-none">
       <Pressable accessibilityLabel="Cerrar menú" style={StyleSheet.absoluteFill} onPress={() => MenuMas.cerrar()} />
       <View style={estilos.columnaMenu} pointerEvents="box-none">
-        <View style={estilos.tarjeta} accessibilityViewIsModal>
+        <View style={[estilos.tarjeta, { backgroundColor: Colores.white }]} accessibilityViewIsModal>
           {OPCIONES.map((o) => (
             <FilaMenu
               key={o.clave} clave={o.clave} icono={o.icono} texto={o.texto}

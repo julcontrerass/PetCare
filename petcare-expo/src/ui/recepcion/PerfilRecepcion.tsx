@@ -12,7 +12,7 @@ import { ModoDeUso } from "../common/ModoDeUso";
 import { PantallaBase } from "../common/PantallaBase";
 import { VeterinariasHoja, resumenVeterinarias } from "../common/VeterinariasHoja";
 import { Tarjeta } from "../common/Tarjeta";
-import { Colores } from "../common/tema";
+import { Colores, Tema, useTema } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { useDatos } from "../common/useDatos";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
@@ -43,6 +43,7 @@ function Fila({ icono, texto, detalle, color, alTocar, divisor }: {
 
 export function PerfilRecepcion() {
   useDatos();
+  useTema();
   const [hoja, setHoja] = useState(false);
   const perfil = Sesion.perfil;
   const roles = Sesion.rolesDisponibles;
@@ -68,6 +69,11 @@ export function PerfilRecepcion() {
 
       <Texto variante="titulo" tamano={17} style={estilos.seccion} accessibilityRole="header">Cuenta</Texto>
       <Tarjeta relleno={16} estilo={{ paddingVertical: 4 }}>
+        <Fila
+          icono="notificacion"
+          texto={Tema.oscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          alTocar={() => void Tema.alternar()}
+        />
         {roles.includes("DUENO") ? (
           <Fila icono="perro" texto="Pasar al modo dueño de mascotas" detalle="Tus mascotas y tus datos personales" alTocar={() => void ModoDeUso.cambiar("DUENO")} />
         ) : null}

@@ -19,8 +19,9 @@ import { Servicios } from "../../data/servicios";
 import { Sesion } from "../../data/sesion";
 import { Errores } from "../../util/errores";
 import { Fechas } from "../../util/fechas";
-import { LocalDate } from "../../util/tiempo";
+import { LocalDate, LocalDateTime } from "../../util/tiempo";
 import { nuevoId } from "../../util/uuid";
+import { SelectorHoraLibre } from "../auth/SelectorHoraLibre";
 import { ArchivosUi, TAMANO_MAXIMO, type ArchivoElegido } from "../common/ArchivosUi";
 import { Avisos } from "../common/Avisos";
 import { Boton } from "../common/Boton";
@@ -154,6 +155,8 @@ export default function CarnetSaludPantalla() {
   const [marca, setMarca] = useState("");
   const [lote, setLote] = useState("");
   const [venceLote, setVenceLote] = useState<LocalDate | null>(null);
+  const [horaAplicada, setHoraAplicada] = useState(LocalDateTime.now().horaTexto());
+  const [selectorHora, setSelectorHora] = useState(false);
   const [archivo, setArchivo] = useState<ArchivoElegido | null>(null);
   const [errorTitulo, setErrorTitulo] = useState<string | null>(null);
   const [errorFecha, setErrorFecha] = useState<string | null>(null);
@@ -306,6 +309,7 @@ export default function CarnetSaludPantalla() {
     setMarca("");
     setLote("");
     setVenceLote(null);
+    setHoraAplicada(LocalDateTime.now().horaTexto());
     setArchivo(null);
     setErrorTitulo(null);
     setErrorFecha(null);
@@ -358,7 +362,10 @@ export default function CarnetSaludPantalla() {
         SaludRepo.agregar(tipo, paciente.id, tituloLimpio, null, fechaElegida, null, proxima, null, oNull(marca), oNull(lote), venceLote);
         break;
       case "DESPARASITACION":
-        SaludRepo.agregar(tipo, paciente.id, tituloLimpio, null, fechaElegida, null, proxima, null, oNull(marca));
+        SaludRepo.agregar(
+          tipo, paciente.id, tituloLimpio,
+          `Aplicada a las ${horaAplicada} hs`, fechaElegida, null, proxima, null, oNull(marca),
+        );
         break;
       case "TRATAMIENTO":
         SaludRepo.agregar(tipo, paciente.id, tituloLimpio, extraLimpio === "" ? "Sin indicaciones" : extraLimpio, fechaElegida);
@@ -502,6 +509,16 @@ export default function CarnetSaludPantalla() {
         {tipo === "VACUNA" || tipo === "DESPARASITACION" ? (
           <CampoFecha etiqueta="Próxima dosis (opcional)" valor={proxima} alTocar={() => setSelectorDe("proxima")} />
         ) : null}
+        {tipo === "DESPARASITACION" ? (
+          <View style={{ marginTop: 12 }}>
+            <Boton
+              titulo={`Hora de aplicación: ${horaAplicada} hs`}
+              variante="secundario"
+              alto={46}
+              onPress={() => setSelectorHora(true)}
+            />
+          </View>
+        ) : null}
         {tipo === "TRATAMIENTO" ? <Campo estilo={{ marginTop: 12 }} placeholder="Dosis / indicaciones" value={extra} onChangeText={setExtra} /> : null}
         {tipo === "CIRUGIA" ? <Campo estilo={{ marginTop: 12 }} placeholder="Detalles (opcional)" value={extra} onChangeText={setExtra} /> : null}
         {TiposRegistro[tipo].conProximaDosis ? (
@@ -526,6 +543,16 @@ export default function CarnetSaludPantalla() {
         valor={selectorDe === "fecha" ? fecha : selectorDe === "proxima" ? proxima : venceLote}
         alElegir={(d) => (selectorDe ? elegirFechaDe(selectorDe)(d) : undefined)}
         alCerrar={() => setSelectorDe(null)}
+      />
+      <SelectorHoraLibre
+        visible={selectorHora}
+        valor={horaAplicada}
+        titulo="Hora de aplicación"
+        alElegir={(hora) => {
+          setHoraAplicada(hora);
+          setSelectorHora(false);
+        }}
+        alCerrar={() => setSelectorHora(false)}
       />
     </PantallaBase>
   );

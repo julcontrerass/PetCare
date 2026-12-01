@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { Colores, sombra } from "./tema";
+import { Colores, Tema, sombra, useTema } from "./tema";
 import { cursorTocable, estiloFoco, useFoco } from "./Web";
 
 export interface TarjetaProps {
@@ -17,6 +17,7 @@ export interface TarjetaProps {
 
 /** Tarjeta blanca (bg_card_white: radio 18, elevación 2dp). */
 export function Tarjeta({ children, onPress, seleccionada, relleno = 16, estilo, accessibilityLabel }: TarjetaProps) {
+  useTema();
   const foco = useFoco();
   const base: StyleProp<ViewStyle> = [
     estilos.tarjeta,
@@ -25,7 +26,7 @@ export function Tarjeta({ children, onPress, seleccionada, relleno = 16, estilo,
     seleccionada ? estilos.seleccionada : null,
   ];
   if (!onPress) {
-    return <View accessibilityLabel={accessibilityLabel} style={[base, estilo]}>{children}</View>;
+    return <View accessibilityLabel={accessibilityLabel} style={[base, { backgroundColor: Colores.white }, seleccionada ? { backgroundColor: Tema.oscuro() ? "#173C42" : "#EAF6F5" } : null, estilo]}>{children}</View>;
   }
   return (
     <Pressable
@@ -34,7 +35,7 @@ export function Tarjeta({ children, onPress, seleccionada, relleno = 16, estilo,
       accessibilityState={{ selected: !!seleccionada }}
       onPress={onPress}
       {...foco.props}
-      style={({ pressed }) => [base, pressed ? estilos.presionada : null, cursorTocable, estiloFoco(foco.enfocado), estilo]}
+      style={({ pressed }) => [base, { backgroundColor: Colores.white }, seleccionada ? { backgroundColor: Tema.oscuro() ? "#173C42" : "#EAF6F5" } : null, pressed ? estilos.presionada : null, cursorTocable, estiloFoco(foco.enfocado), estilo]}
     >
       {children}
     </Pressable>

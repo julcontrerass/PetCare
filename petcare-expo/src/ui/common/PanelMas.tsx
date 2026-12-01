@@ -7,7 +7,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Icono, type NombreIcono } from "./Icono";
 import { useMargenes } from "./Margenes";
 import { TarjetaCuenta } from "./ModoCuenta";
-import { Colores, sombra } from "./tema";
+import { Colores, sombra, useTema } from "./tema";
 import { Texto } from "./Texto";
 import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useFoco, useTeclaEscape } from "./Web";
 
@@ -48,6 +48,7 @@ function Fila({ o, peligro, alElegir }: { o: OpcionMas; peligro?: boolean; alEle
 export function PanelMas({ visible, opciones, alCerrarSesion, alCerrar }: {
   visible: boolean; opciones: OpcionMas[]; alCerrarSesion: () => void; alCerrar: () => void;
 }) {
+  useTema();
   const margenes = useMargenes();
   useTeclaEscape(visible, alCerrar);
   if (!visible) return null;
@@ -60,7 +61,7 @@ export function PanelMas({ visible, opciones, alCerrarSesion, alCerrar }: {
       <View style={estilos.velo}>
         <Pressable accessibilityLabel="Cerrar menú" style={StyleSheet.absoluteFill} onPress={alCerrar} />
         <View style={[estilos.columna, { paddingBottom: ALTO_BARRA + margenes.bottom + 10 }]} pointerEvents="box-none">
-          <View style={estilos.tarjeta} accessibilityViewIsModal accessibilityRole="menu">
+          <View style={[estilos.tarjeta, { backgroundColor: Colores.white }]} accessibilityViewIsModal accessibilityRole="menu">
             <View style={{ paddingHorizontal: 10, paddingTop: 4 }}><TarjetaCuenta /></View>
             {opciones.map((o) => <Fila key={o.clave} o={o} alElegir={() => elegir(o.accion)} />)}
             <View style={estilos.divisor} />

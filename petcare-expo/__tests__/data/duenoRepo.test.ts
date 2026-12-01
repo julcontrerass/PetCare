@@ -337,6 +337,18 @@ test("veterinariosPara_noOfreceAlQueNoAtiendeEseTipoDeAnimal", async () => {
   expect(conejo).toEqual(["Dr. Vera"]);
 });
 
+test("las prácticas generales aparecen aunque el veterinario no las haya marcado como especialidad", async () => {
+  fuente.perfiles.push(
+    Escenario.perfil("vet-desparasitacion", "veterinario", "Dr. General", {
+      veterinario: { matricula: "MP-10", especialidades: ["Chequeo médico integral"] },
+    }),
+  );
+  await ingresarComoDueno();
+
+  expect(DuenoRepo.veterinariosPara("Desparasitación").map((v) => v.nombre)).toContain("Dr. General");
+  expect(DuenoRepo.veterinariosPara("Vacuna").map((v) => v.nombre)).toContain("Dr. General");
+});
+
 test("turno_traeLaDuracionQueFijoElServidorYSeSuperponeConLoQueCubre", async () => {
   fuente.turnosGuardados.push({ ...Escenario.turno("t1", "m1", manana().toString(), "10:00:00"), duracion_min: 120 });
   await ingresarComoDueno();

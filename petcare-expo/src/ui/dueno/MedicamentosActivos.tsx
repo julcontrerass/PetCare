@@ -84,7 +84,7 @@ export function HojaPrimeraDosis({ t, alCerrar }: { t: Tratamiento; alCerrar: ()
 /** Una toma atrasada: ¿se la dio a horario (y se olvidó de tildar) o recién ahora? */
 export function HojaTomaAtrasada({ t, momento, alCerrar }: { t: Tratamiento; momento: LocalDateTime; alCerrar: () => void }) {
   const marcar = (cuando: Date) => {
-    DuenoRepo.marcarToma({ clave: claveDeToma(momento), receta: t.receta, mascota: t.mascota, momento, dada: false }, true, cuando);
+    DuenoRepo.marcarToma({ clave: claveDeToma(momento), receta: t.receta, mascota: t.mascota, momento, dada: false, dadaAt: null }, true, cuando);
     alCerrar();
   };
   const ahora = LocalDateTime.now();
@@ -109,7 +109,7 @@ function TarjetaTratamiento({ t, ahora }: { t: Tratamiento; ahora: LocalDateTime
   const queda = textoQueda(t, ahora);
   const c = t.cumplimiento;
   const tocar = (momento: LocalDateTime, e: EstadoToma) => {
-    const toma = { clave: claveDeToma(momento), receta: t.receta, mascota: t.mascota, momento, dada: e === "dada" };
+    const toma = { clave: claveDeToma(momento), receta: t.receta, mascota: t.mascota, momento, dada: e === "dada", dadaAt: null };
     if (e === "dada") DuenoRepo.marcarToma(toma, false);
     else if (e === "atrasada") setAtrasada(momento);
     else DuenoRepo.marcarToma(toma, true);

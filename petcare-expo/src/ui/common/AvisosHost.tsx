@@ -1,21 +1,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
-import { Avisos, type BannerAviso, type CartelAviso, type TipoAviso } from "./Avisos";
+import { Avisos, type BannerAviso, type CartelAviso } from "./Avisos";
 import { Boton } from "./Boton";
 import { DialogoCentral } from "./DialogoCentral";
 import { Icono, type NombreIcono } from "./Icono";
 import { useMargenes } from "./Margenes";
-import { Colores, sombra } from "./tema";
+import { Colores, sombra, useTema } from "./tema";
 import { Texto } from "./Texto";
 import { ANCHO_COLUMNA, cursorTocable } from "./Web";
 
-const ASPECTO: Record<TipoAviso, { fondo: string; color: string; icono: NombreIcono }> = {
-  exito: { fondo: Colores.lightGreen, color: Colores.successGreen, icono: "checkCirculo" },
-  aviso: { fondo: Colores.lightOrange, color: Colores.accentOrangeDark, icono: "advertencia" },
-  info: { fondo: Colores.lightTeal, color: Colores.primaryTeal, icono: "checkCirculo" },
-};
-
 function Banner({ banner }: { banner: BannerAviso | null }) {
+  useTema();
   const margenes = useMargenes();
   const [mostrado, setMostrado] = useState<BannerAviso | null>(banner);
   const progreso = useRef(new Animated.Value(0)).current;
@@ -33,7 +28,11 @@ function Banner({ banner }: { banner: BannerAviso | null }) {
   }, [banner, progreso]);
 
   if (!mostrado) return null;
-  const a = ASPECTO[mostrado.tipo];
+  const a = mostrado.tipo === "exito"
+    ? { fondo: Colores.lightGreen, color: Colores.successGreen, icono: "checkCirculo" as NombreIcono }
+    : mostrado.tipo === "aviso"
+      ? { fondo: Colores.lightOrange, color: Colores.accentOrangeDark, icono: "advertencia" as NombreIcono }
+      : { fondo: Colores.lightTeal, color: Colores.primaryTeal, icono: "checkCirculo" as NombreIcono };
   return (
     <View pointerEvents="box-none" style={[estilos.capa, { top: margenes.top + 8 }]}>
       <Animated.View
@@ -44,7 +43,7 @@ function Banner({ banner }: { banner: BannerAviso | null }) {
           accessibilityLabel={mostrado.mensaje}
           accessibilityLiveRegion="polite"
           onPress={() => Avisos.retirarBanner()}
-          style={[estilos.banner, cursorTocable]}
+          style={[estilos.banner, { backgroundColor: Colores.white }, cursorTocable]}
         >
           <View style={[estilos.icono, { backgroundColor: a.fondo }]}>
             <Icono nombre={a.icono} tamano={20} color={a.color} />
@@ -57,6 +56,7 @@ function Banner({ banner }: { banner: BannerAviso | null }) {
 }
 
 function Cartel({ cartel }: { cartel: CartelAviso }) {
+  useTema();
   const color = cartel.peligro ? Colores.dangerRed : Colores.primaryTeal;
   return (
     <DialogoCentral

@@ -163,6 +163,8 @@ export interface SedeVet {
   readonly pausaHasta: string | null;
   /** Lo que ofrece en este lugar (servicios y especialidades); null = todo lo que ofrece. */
   readonly servicios: string[] | null;
+  /** Precio en pesos argentinos por consulta o práctica en este lugar; si falta, se consulta en la veterinaria. */
+  readonly precios: Record<string, number>;
   /** La veterinaria a la que pertenece (null: consultorio propio). */
   readonly clinicaId: string | null;
   /** Dónde está en el mapa (las dos o ninguna). */
@@ -181,6 +183,7 @@ export function crearSede(s: Partial<SedeVet> & { id: string; nombre: string }):
     pausaDesde: s.pausaDesde ?? null,
     pausaHasta: s.pausaHasta ?? null,
     servicios: s.servicios ?? null,
+    precios: s.precios ?? {},
     clinicaId: s.clinicaId ?? null,
     latitud: s.latitud ?? null,
     longitud: s.longitud ?? null,

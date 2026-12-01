@@ -16,9 +16,11 @@ import type { PuntoPeso } from "../common/GraficoPesoView";
 import { Texto } from "../common/Texto";
 import { useDatos } from "../common/useDatos";
 import { FilaInfo, SeccionTitulo } from "./ElementosVet";
+import { Colores, useTema } from "../common/tema";
 
 export function InformacionVet({ paciente }: { paciente: Paciente }) {
   useDatos();
+  useTema();
   const p = PacientesRepo.porId(paciente.id) ?? paciente;
   const [pesos, setPesos] = useState<PuntoPeso[]>([]);
   const [editando, setEditando] = useState(false);
@@ -45,7 +47,7 @@ export function InformacionVet({ paciente }: { paciente: Paciente }) {
       <EvolucionPeso puntos={pesos} estilo={{ marginBottom: 12 }} />
 
       <SeccionTitulo texto="Datos clínicos" estilo={{ marginTop: 0 }} />
-      <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 14, marginTop: 10 }}>
+      <View style={{ backgroundColor: Colores.white, borderRadius: 18, paddingHorizontal: 14, marginTop: 10 }}>
         <FilaInfo icono="peso" etiqueta="Peso" valor={p.peso} />
         <FilaInfo icono="chip" etiqueta="Microchip" valor={p.microchip} />
         <FilaInfo icono="perro" etiqueta="Color" valor={p.color} />
@@ -53,7 +55,7 @@ export function InformacionVet({ paciente }: { paciente: Paciente }) {
       </View>
 
       <SeccionTitulo texto="Propietario" estilo={{ marginTop: 18 }} />
-      <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 14, marginTop: 10 }}>
+      <View style={{ backgroundColor: Colores.white, borderRadius: 18, paddingHorizontal: 14, marginTop: 10 }}>
         <FilaInfo
           icono="persona" etiqueta="Nombre completo" valor={p.propietario}
           izquierda={p.fotoDueno ? <Avatar nombre={p.propietario} fotoPath={p.fotoDueno} tamano={38} /> : undefined}
