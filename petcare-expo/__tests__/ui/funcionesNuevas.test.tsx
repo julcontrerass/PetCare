@@ -15,7 +15,9 @@ import { InternacionMascota } from "../../src/ui/dueno/InternacionMascota";
 import ConfiguracionDueno from "../../src/ui/dueno/ConfiguracionDueno";
 import UrgenciasPantalla from "../../src/ui/dueno/UrgenciasPantalla";
 import EstadisticasPantalla, { porcentaje, rangoDe } from "../../src/ui/veterinario/EstadisticasPantalla";
-import InternacionPantalla, { numeroDe } from "../../src/ui/veterinario/InternacionPantalla";
+import InternacionPantalla, { ayudaTemperatura, filtrarInternaciones, numeroDe } from "../../src/ui/veterinario/InternacionPantalla";
+import { diaDeEstadia, necesitaControl, prioridadInternacion, tendencia, textoAltaPrevista } from "../../src/ui/common/InternacionVista";
+import type { ControlInternacionDto, InternacionDto } from "../../src/data/remoto/dtos";
 import { LocalDate } from "../../src/util/tiempo";
 import { Escenario, accesoDto } from "../soporte/fuenteEnMemoria";
 import { fuente, ingresarComo, ingresarComoDueno, ingresarComoVeterinario, limpiarServicios, prepararServicios } from "../soporte/pruebaBase";
@@ -146,8 +148,10 @@ describe("Internación y guardería", () => {
     expect(fuente().internaciones[0].controles[0]).toMatchObject({ temperatura: 38.2, comio: "si" });
 
     await fireEvent.press(screen.getByRole("button", { name: "Dar el alta" }));
-    Avisos.cerrarCartel(Avisos.estado.carteles[0].id, true);
+    await fireEvent.changeText(screen.getByPlaceholderText("Dieta, medicación, cuándo volver a control…"), "Dieta blanda 3 días");
+    await fireEvent.press(screen.getByRole("button", { name: "Confirmar el alta" }));
     await waitFor(() => expect(fuente().llamadas).toContain("altaInternacion:int-1"));
+    expect(fuente().internaciones[0].nota_alta).toBe("Dieta blanda 3 días");
   });
 
   it("el dueño ve en la ficha que está internado y cómo sigue", async () => {
@@ -162,11 +166,59 @@ describe("Internación y guardería", () => {
     });
     await ingresarComoDueno();
     await render(<InternacionMascota mascotaId="m1" />);
-    await waitFor(() => expect(screen.getByText("Internado/a")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Rex está en internación")).toBeTruthy());
     expect(screen.getByText("Gastroenteritis")).toBeTruthy();
     expect(screen.getByText("Dieta blanda")).toBeTruthy();
     expect(screen.getByText("38,4 °C · FC 100 · Comió poco")).toBeTruthy();
     expect(screen.getByText("Pasó bien la noche")).toBeTruthy();
+  });
+});
+
+describe("Internación: estado, prioridad y alta prevista", () => {
+  const control = (estado: ControlInternacionDto["estado_general"], registrado_at: string): ControlInternacionDto => ({
+    id: registrado_at, registrado_at, registrado_por: null, temperatura: null, frecuencia_cardiaca: null, frecuencia_respiratoria: null,
+    comio: null, estado_general: estado, medicacion: null, nota: null,
+  });
+  const internacion = (extra: Partial<InternacionDto> = {}): InternacionDto => ({
+    id: "i", mascota_id: "m", mascota: "Rex", tipo_mascota: null, foto_path: null, veterinario_id: "v", veterinario: null, lugar: null,
+    tipo: "internacion", motivo: "Control", indicaciones: null, ingreso_at: "2026-11-28T12:00:00", alta_prevista: null, alta_at: null,
+    nota_alta: null, controles: [], ...extra,
+  });
+  const ahora = LocalDateTime.of(2026, 11, 30, 12, 0);
+
+  it("cuenta el día de estadía desde el ingreso y dice cuándo es el alta prevista", () => {
+    expect(diaDeEstadia(internacion(), LocalDate.of(2026, 11, 30))).toBe(3);
+    expect(textoAltaPrevista(internacion({ alta_prevista: "2026-11-30" }), LocalDate.of(2026, 11, 30))).toEqual({ texto: "Alta prevista hoy", vencida: false });
+    expect(textoAltaPrevista(internacion({ alta_prevista: "2026-12-01" }), LocalDate.of(2026, 11, 30))?.texto).toBe("Alta prevista mañana");
+    expect(textoAltaPrevista(internacion({ alta_prevista: "2026-11-29" }), LocalDate.of(2026, 11, 30))?.vencida).toBe(true);
+    expect(textoAltaPrevista(internacion({ alta_prevista: "2026-11-29", alta_at: "2026-11-29T10:00:00" }))).toBeNull();
+  });
+
+  it("marca para controlar según las horas sin control de cada tipo y ve si va mejor o peor", () => {
+    expect(necesitaControl(internacion({ controles: [control("estable", "2026-11-30T07:00:00")] }), ahora)).toBe(false);
+    expect(necesitaControl(internacion({ controles: [control("estable", "2026-11-30T05:00:00")] }), ahora)).toBe(true);
+    expect(necesitaControl(internacion({ tipo: "guarderia", controles: [control("estable", "2026-11-30T05:00:00")] }), ahora)).toBe(false);
+    expect(tendencia(internacion({ controles: [control("mejor", "b"), control("estable", "a")] }))).toBe("mejora");
+    expect(tendencia(internacion({ controles: [control("critico", "b"), control("peor", "a")] }))).toBe("empeora");
+    expect(tendencia(internacion({ controles: [control("estable", "a")] }))).toBeNull();
+  });
+
+  it("ordena primero los críticos y filtra por tipo", () => {
+    const reciente = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const tranquilo = internacion({ id: "a", ingreso_at: "2026-11-01T10:00:00", controles: [control("estable", reciente)] });
+    const critico = internacion({ id: "b", ingreso_at: "2026-11-02T10:00:00", controles: [control("critico", reciente)] });
+    const guarderia = internacion({ id: "c", tipo: "guarderia", controles: [control("mejor", reciente)] });
+    expect(prioridadInternacion(critico)).toBe(0);
+    expect(filtrarInternaciones([tranquilo, critico, guarderia], "todos").map((i) => i.id)).toEqual(["b", "a", "c"]);
+    expect(filtrarInternaciones([tranquilo, critico, guarderia], "guarderia").map((i) => i.id)).toEqual(["c"]);
+    expect(filtrarInternaciones([tranquilo, critico, guarderia], "graves").map((i) => i.id)).toEqual(["b"]);
+  });
+
+  it("avisa si la temperatura está fuera de lo normal", () => {
+    expect(ayudaTemperatura("38,5")).toBeUndefined();
+    expect(ayudaTemperatura("40")).toMatch(/encima/);
+    expect(ayudaTemperatura("36,9")).toMatch(/debajo/);
+    expect(ayudaTemperatura("")).toBeUndefined();
   });
 });
 

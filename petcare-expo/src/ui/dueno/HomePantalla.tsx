@@ -26,6 +26,7 @@ import { FilaEvento, FotoVetEvento, iconoDeTipo, TituloSeccion } from "./Compone
 import { InvitacionesCodueno } from "./InvitacionesCodueno";
 import { InvitacionesRecepcion } from "./InvitacionesRecepcion";
 import { AhoraMedicacion } from "./AhoraMedicacion";
+import { InternacionesEnCurso } from "./InternacionesEnCurso";
 import { MedicamentosActivos } from "./MedicamentosActivos";
 import { RemediosDeHoy } from "./RemediosDeHoy";
 import { NavDueno } from "./navegacionDueno";
@@ -140,6 +141,7 @@ export default function HomePantalla() {
       <InvitacionesRecepcion />
 
       <AhoraMedicacion />
+      <InternacionesEnCurso />
 
       <TarjetaPrincipal />
 
