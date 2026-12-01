@@ -29,6 +29,7 @@ import { EstadoCascaron } from "./estadoCascaronVet";
 import { FilaHomeVet, type HomeVetItem } from "./HomeVetAdapter";
 import { NavVet } from "./navegacionVet";
 import { SalaDeEspera, textoEspera } from "./SalaDeEspera";
+import { InvitacionesRecepcion } from "../dueno/InvitacionesRecepcion";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
@@ -146,6 +147,9 @@ export function InicioVet() {
           </Tocable>
         </View>
       </LinearGradient>
+
+      {/* Invitaciones a sumarse a una veterinaria: el aviso manda a aceptarlas desde acá */}
+      <InvitacionesRecepcion />
 
       <View style={estilos.resumenes}>
         <Resumen icono="perro" fondo={Colores.lightTeal} color={Colores.primaryTeal} valor={String(AgendaRepo.pacientesHoy())} etiqueta="Pacientes hoy" />

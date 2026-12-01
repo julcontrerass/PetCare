@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useDatos } from "../common/useDatos";
 import { Sesion } from "../../data/sesion";
 import { ModoDeUso } from "../common/ModoDeUso";
 import { PanelMas, type OpcionMas } from "../common/PanelMas";
@@ -108,6 +109,8 @@ function seccionLateral(ruta: string): string {
 
 /** El formato de escritorio: las cuatro solapas y "Nuevo turno" en el menú lateral. */
 export function MenuLateralRecepcion({ ruta }: { ruta: string }) {
+  // Se redibuja cuando cambian los datos: al aprobarse la veterinaria aparece "Ventas y stock" sin recargar
+  useDatos();
   const seccion = seccionLateral(ruta);
   // "Turno nuevo" se abre encima: queda marcada la sección de la que se vino
   const actual = useSeccionMarcada(seccion, ["hoy", "agenda", "pacientes", "perfil", "ventas"].includes(seccion), "hoy");
