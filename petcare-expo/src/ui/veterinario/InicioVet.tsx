@@ -20,7 +20,7 @@ import { Grilla } from "../common/Grilla";
 import { PantallaBase } from "../common/PantallaBase";
 import { Tarjeta } from "../common/Tarjeta";
 import { Texto } from "../common/Texto";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, BLANCO_SOBRE_COLOR } from "../common/tema";
 import { useDatos } from "../common/useDatos";
 import { cursorTocable, estiloFoco, useEscritorio, useFoco } from "../common/Web";
 import { FotoVet } from "../common/VetUi";
@@ -202,7 +202,7 @@ const estilos = StyleSheet.create({
   hero: { marginTop: 18, borderRadius: 22, overflow: "hidden", ...sombra(2) },
   heroPerro: { position: "absolute", right: -16, bottom: -24, opacity: 0.13, transform: [{ rotate: "-10deg" }] },
   heroIcono: { position: "absolute", top: 18, right: 18, width: 46, height: 46, borderRadius: 14, backgroundColor: "#FFFFFF33", alignItems: "center", justifyContent: "center" },
-  pildora: { alignSelf: "flex-start", marginTop: 14, backgroundColor: Colores.white, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 9 },
+  pildora: { alignSelf: "flex-start", marginTop: 14, backgroundColor: BLANCO_SOBRE_COLOR, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 9 },
   resumenes: { flexDirection: "row", gap: 10, marginTop: 16 },
   resumen: { flex: 1 },
   cajaIcono: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },

@@ -1,3 +1,5 @@
+// Primero: los estilos que siguen el tema (por si la app no entró por index.js)
+import "../theme/estilosConTema";
 import { router, Stack } from "expo-router";
 import { useEffect } from "react";
 import { iniciarApp } from "../data/iniciar";

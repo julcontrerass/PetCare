@@ -4,6 +4,7 @@ import { enrutador, fijarRuta } from "../../soporte/rutas";
 import { fuente, ingresarComoVeterinario, limpiarServicios, prepararServicios, ingresarComo } from "../../soporte/pruebaBase";
 import { Escenario } from "../../soporte/fuenteEnMemoria";
 import { PerfilVet } from "../../../src/ui/veterinario/PerfilVet";
+import ConfiguracionVet from "../../../src/ui/veterinario/ConfiguracionVet";
 import { PerfilVetRepo } from "../../../src/data/repositorio/perfilVetRepo";
 import { TiposMascota } from "../../../src/model/tiposMascota";
 import { Sesion } from "../../../src/data/sesion";
@@ -29,9 +30,9 @@ describe("PerfilVet", () => {
     expect(screen.getByText("Matrícula MP-100")).toBeTruthy();
     expect(screen.getByText("DNI")).toBeTruthy();
     expect(screen.getByText(/Perros/)).toBeTruthy();
-    for (const t of ["Editar perfil profesional", "Cambiar contraseña", "Notificaciones", "Cerrar sesión", "Eliminar mi cuenta"]) {
-      expect(screen.getByText(t)).toBeTruthy();
-    }
+    // La cuenta (contraseña, avisos, sesión, baja y el modo oscuro) está en Configuración
+    for (const t of ["Editar perfil profesional", "Configuración"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ["Cambiar contraseña", "Cerrar sesión", "Eliminar mi cuenta"]) expect(screen.queryByText(t)).toBeNull();
   });
 
   it("cada opción de la cuenta abre su diálogo o su cartel", async () => {
@@ -39,11 +40,14 @@ describe("PerfilVet", () => {
     await render(<PerfilVet />);
     await fireEvent.press(screen.getByText("Editar perfil profesional"));
     expect(screen.getByPlaceholderText("Teléfono de Contacto")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Cancelar"));
+    await fireEvent.press(screen.getByText("Configuración"));
+    expect(enrutador.push).toHaveBeenCalledWith("/vet/configuracion");
+    await render(<ConfiguracionVet />);
+    expect(screen.getByLabelText("Modo oscuro")).toBeTruthy();
     await fireEvent.press(screen.getByText("Cambiar contraseña"));
     expect(screen.getByPlaceholderText("Nueva contraseña")).toBeTruthy();
     await fireEvent.press(screen.getByText("Cancelar"));
-    await fireEvent.press(screen.getByText("Notificaciones"));
+    await fireEvent.press(screen.getByText("Avisos"));
     expect(screen.getByText("Recordatorios de turnos")).toBeTruthy();
     await fireEvent.press(screen.getByText("Cancelar"));
     await fireEvent.press(screen.getByText("Eliminar mi cuenta"));
@@ -68,7 +72,7 @@ describe("PerfilVet", () => {
 
   it("cambiar la contraseña valida y llama al servidor", async () => {
     await ingresarComoVeterinario();
-    await render(<PerfilVet />);
+    await render(<ConfiguracionVet />);
     await fireEvent.press(screen.getByText("Cambiar contraseña"));
     await fireEvent.changeText(screen.getByPlaceholderText("Contraseña actual"), "123456");
     await fireEvent.changeText(screen.getByPlaceholderText("Nueva contraseña"), "123");
@@ -83,8 +87,8 @@ describe("PerfilVet", () => {
 
   it("guarda las preferencias de notificaciones", async () => {
     await ingresarComoVeterinario();
-    await render(<PerfilVet />);
-    await fireEvent.press(screen.getByText("Notificaciones"));
+    await render(<ConfiguracionVet />);
+    await fireEvent.press(screen.getByText("Avisos"));
     await fireEvent.press(screen.getByText("Recordatorios de turnos"));
     await fireEvent.press(screen.getByText("Guardar"));
     expect(PerfilVetRepo.preferencia("turnos")).toBe(false);
@@ -133,7 +137,7 @@ describe("PerfilVet", () => {
 
   it("cerrar sesión pide confirmación y vuelve al ingreso", async () => {
     await ingresarComoVeterinario();
-    await render(<PerfilVet />);
+    await render(<ConfiguracionVet />);
     await fireEvent.press(screen.getByText("Cerrar sesión"));
     expect(Avisos.estado.carteles[0]?.titulo).toBe("¿Cerrar sesión?");
     Avisos.cerrarCartel(Avisos.estado.carteles[0].id, true);

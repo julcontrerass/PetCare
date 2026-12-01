@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import type { StyleProp, TextStyle } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Colores } from "./tema";
+import { Colores, tonoDeTexto } from "./tema";
 
 type NombreMCI = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -149,7 +149,7 @@ export function Icono({ nombre, tamano = 24, color = Colores.brandNavy, accessib
     <MaterialCommunityIcons
       name={Iconos[nombre]}
       size={tamano}
-      color={color}
+      color={tonoDeTexto(color)}
       style={estilo}
       accessibilityLabel={accessibilityLabel}
       accessible={accessibilityLabel != null}

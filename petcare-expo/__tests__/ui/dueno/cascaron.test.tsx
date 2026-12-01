@@ -49,7 +49,7 @@ describe("funciones puras del cascarón", () => {
 
   it("declara todas las rutas ocultas del grupo", () => {
     expect([...PANTALLAS_OCULTAS].sort()).toEqual(
-      ["calendario", "perfil", "perfil-editar", "veterinarios", "solicitudes", "mascota-nueva", "mascota/[id]", "evento-nuevo", "evento/[id]", "urgencias"].sort(),
+      ["calendario", "perfil", "perfil-editar", "veterinarios", "solicitudes", "mascota-nueva", "mascota/[id]", "evento-nuevo", "evento/[id]", "urgencias", "configuracion"].sort(),
     );
   });
 });

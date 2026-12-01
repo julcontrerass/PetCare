@@ -3,6 +3,7 @@ import { Colores } from "./tema";
 import { Icono, type NombreIcono } from "./Icono";
 import { Texto } from "./Texto";
 import { cursorTocable, estiloFoco, useFoco } from "./Web";
+import { conTema } from "../../theme/estilosConTema";
 
 /**
  * neutro = bg_chip_neutral, ok = bg_chip_ok, aviso = bg_chip_warn, peligro = bg_chip_danger, info = teal suave,
@@ -10,7 +11,7 @@ import { cursorTocable, estiloFoco, useFoco } from "./Web";
  */
 export type TonoChip = "neutro" | "ok" | "aviso" | "peligro" | "info" | "seleccionado" | "sinSeleccionar";
 
-const TONOS: Record<TonoChip, { fondo: string; texto: string; borde?: string; radio: number }> = {
+const TONOS: Record<TonoChip, { fondo: string; texto: string; borde?: string; radio: number }> = conTema({
   neutro: { fondo: "#EEF2F1", texto: Colores.textGray, radio: 10 },
   ok: { fondo: Colores.lightGreen, texto: Colores.successGreen, radio: 10 },
   aviso: { fondo: Colores.lightOrange, texto: Colores.accentOrangeDark, radio: 10 },
@@ -18,7 +19,7 @@ const TONOS: Record<TonoChip, { fondo: string; texto: string; borde?: string; ra
   info: { fondo: Colores.lightTeal, texto: Colores.primaryTeal, radio: 10 },
   seleccionado: { fondo: Colores.primaryTeal, texto: Colores.white, radio: 8 },
   sinSeleccionar: { fondo: Colores.white, texto: Colores.brandNavy, borde: "#DDDDDD", radio: 8 },
-};
+});
 
 export interface ChipProps {
   texto: string;

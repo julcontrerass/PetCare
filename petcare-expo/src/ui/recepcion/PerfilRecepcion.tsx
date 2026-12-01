@@ -12,7 +12,7 @@ import { ModoDeUso } from "../common/ModoDeUso";
 import { PantallaBase } from "../common/PantallaBase";
 import { VeterinariasHoja, resumenVeterinarias } from "../common/VeterinariasHoja";
 import { Tarjeta } from "../common/Tarjeta";
-import { Colores, Tema, useTema } from "../common/tema";
+import { Colores, useTema } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { useDatos } from "../common/useDatos";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
@@ -69,18 +69,14 @@ export function PerfilRecepcion() {
 
       <Texto variante="titulo" tamano={17} style={estilos.seccion} accessibilityRole="header">Cuenta</Texto>
       <Tarjeta relleno={16} estilo={{ paddingVertical: 4 }}>
-        <Fila
-          icono="notificacion"
-          texto={Tema.oscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-          alTocar={() => void Tema.alternar()}
-        />
         {roles.includes("DUENO") ? (
           <Fila icono="perro" texto="Pasar al modo dueño de mascotas" detalle="Tus mascotas y tus datos personales" alTocar={() => void ModoDeUso.cambiar("DUENO")} />
         ) : null}
         {roles.includes("VETERINARIO") ? (
           <Fila icono="veterinario" texto="Pasar al modo veterinario" divisor alTocar={() => void ModoDeUso.cambiar("VETERINARIO")} />
         ) : null}
-        <Fila icono="salir" texto="Cerrar sesión" color={Colores.dangerRed} divisor={roles.length > 1} alTocar={NavRecepcion.cerrarSesion} />
+        {/* Modo oscuro, contraseña, cerrar sesión y baja de la cuenta */}
+        <Fila icono="ajustes" texto="Configuración" divisor={roles.length > 1} alTocar={() => NavRecepcion.irAConfiguracion()} />
       </Tarjeta>
 
       {hoja ? <VeterinariasHoja alCerrar={() => setHoja(false)} /> : null}

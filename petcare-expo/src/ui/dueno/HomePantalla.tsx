@@ -16,7 +16,7 @@ import { ImagenRemota } from "../common/ImagenRemota";
 import { Insignia } from "../common/Insignia";
 import { PantallaBase } from "../common/PantallaBase";
 import { Tarjeta } from "../common/Tarjeta";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, BLANCO_SOBRE_COLOR } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { Grilla } from "../common/Grilla";
 import { cursorTocable, estiloFoco, useEscritorio, useFoco } from "../common/Web";
@@ -244,7 +244,7 @@ const estilos = StyleSheet.create({
   heroMarca: { position: "absolute", right: -16, bottom: -24, opacity: 0.13, transform: [{ rotate: "-10deg" }] },
   heroIcono: { position: "absolute", top: 18, right: 18, width: 46, height: 46, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   heroEtiqueta: { letterSpacing: 0.7 },
-  heroBoton: { marginTop: 14, alignSelf: "flex-start", backgroundColor: Colores.white, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 9 },
+  heroBoton: { marginTop: 14, alignSelf: "flex-start", backgroundColor: BLANCO_SOBRE_COLOR, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 9 },
   accesos: { flexDirection: "row", marginTop: 16 },
   acceso: { flex: 1, marginHorizontal: 5, alignItems: "center" },
   accesoCaja: { width: "100%", height: 56, borderRadius: 18, backgroundColor: Colores.white, alignItems: "center", justifyContent: "center", marginBottom: 6, ...sombra(1) },

@@ -21,22 +21,27 @@ import { ResumenComercioPanel } from "./ResumenComercio";
 import { StockComercio, type PedidoStock } from "./StockComercio";
 import { VenderComercio } from "./VenderComercio";
 import { VentasComercio } from "./VentasComercio";
+import { TurnosPorCobrar } from "./TurnosPorCobrar";
 
 export function ComercioPantalla({ alVolver }: { alVolver?: () => void }) {
   useDatos();
   const [pestana, setPestana] = useState<string | null>(null);
   const [pedido, setPedido] = useState<PedidoStock>(null);
+  const [porCobrar, setPorCobrar] = useState(0);
   const clinica = ComercioRepo.clinica;
   const verStock = ComercioRepo.puedeVerStock(clinica);
   const gestiona = ComercioRepo.puedeGestionar(clinica);
-  const pestanas = verStock ? ["Resumen", "Vender", "Stock", "Ventas"] : ["Vender", "Mis ventas"];
+  const pestanas = verStock ? ["Resumen", "Vender", "Turnos", "Stock", "Ventas"] : ["Vender", "Turnos", "Mis ventas"];
   const actual = pestana && pestanas.includes(pestana) ? pestana : pestanas[0];
 
   // Se piden al entrar y cada vez que se elige otra veterinaria
   const clinicaId = clinica?.id ?? null;
   useFocusEffect(
     useCallback(() => {
-      if (clinicaId) ComercioRepo.cargarProductos().catch((e) => Avisos.error(Errores.mensaje(e)));
+      if (!clinicaId) return;
+      ComercioRepo.cargarProductos().catch((e) => Avisos.error(Errores.mensaje(e)));
+      // Cuántos turnos faltan cobrar, para la etiqueta de la pestaña
+      ComercioRepo.turnosPorCobrar().then((l) => setPorCobrar(l.length), () => {});
     }, [clinicaId]),
   );
 
@@ -53,7 +58,8 @@ export function ComercioPantalla({ alVolver }: { alVolver?: () => void }) {
     setPestana("Stock");
   };
   const alertas = ComercioRepo.conAlertas.length;
-  const etiquetas = pestanas.map((t) => (t === "Stock" && alertas > 0 ? `Stock (${alertas})` : t));
+  const etiquetas = pestanas.map((t) => (
+    t === "Stock" && alertas > 0 ? `Stock (${alertas})` : t === "Turnos" && porCobrar > 0 ? `Turnos (${porCobrar})` : t));
   return (
     <PantallaBase
       titulo="Ventas y stock" subtitulo={clinica.nombre} alVolver={alVolver} scroll={false} bordes={["top"]} anchoMaximo={ANCHO_CONTENIDO}
@@ -79,6 +85,8 @@ export function ComercioPantalla({ alVolver }: { alVolver?: () => void }) {
                 alVender={() => setPestana("Vender")} alVerStock={() => setPestana("Stock")}
                 alAbrirProducto={(p) => irAStock({ tipo: "producto", id: p.id })}
               />
+            ) : actual === "Turnos" ? (
+              <TurnosPorCobrar alCambiar={setPorCobrar} />
             ) : actual === "Stock" ? (
               <StockComercio gestiona={gestiona} pedido={pedido} alAtender={() => setPedido(null)} />
             ) : (

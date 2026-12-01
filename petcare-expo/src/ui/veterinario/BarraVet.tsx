@@ -69,6 +69,7 @@ function opcionesVet(abrirEquipo: () => void): OpcionMas[] {
   lista.push({ clave: "estadisticas", texto: "Estadísticas", icono: "actividad", accion: () => NavVet.irAEstadisticas() });
   if (ComercioRepo.veterinarias.length > 0) lista.push({ clave: "ventas", texto: "Ventas", icono: "grafico", accion: () => NavVet.irAVentas() });
   lista.push({ clave: "equipo", texto: "Mis veterinarias y equipo", icono: "sede", accion: abrirEquipo });
+  lista.push({ clave: "configuracion", texto: "Configuración", icono: "ajustes", detalle: "Modo oscuro, avisos y cuenta", accion: () => NavVet.irAConfiguracion() });
   if (Sesion.rolesDisponibles.includes("RECEPCIONISTA")) lista.push({ clave: "modo-recepcion", texto: "Pasar al modo veterinaria", icono: "personas", accion: () => void ModoDeUso.cambiar("RECEPCIONISTA") });
   if (Sesion.rolesDisponibles.includes("DUENO")) lista.push({ clave: "modo-dueno", texto: "Pasar al modo dueño", icono: "perro", accion: () => void ModoDeUso.cambiar("DUENO") });
   return lista;
@@ -114,7 +115,7 @@ export function BarraVet({ seleccionada, alElegir, alAgregar }: BarraVetProps) {
 }
 
 /** Secciones del menú lateral fuera de las pestañas. */
-const OTRAS_VET = ["ventas", "estadisticas", "internacion"];
+const OTRAS_VET = ["ventas", "estadisticas", "internacion", "configuracion"];
 
 /** Sección de una ruta del veterinario: la pestaña, "ventas" o el nombre de una pantalla que se abre encima. */
 export function seccionLateralVet(ruta: string): string {
@@ -151,6 +152,7 @@ export function MenuLateralVet({ ruta }: { ruta: string }) {
         ...(ComercioRepo.veterinarias.length > 0
           ? [{ clave: "ventas", texto: "Ventas", icono: "grafico" as const, activo: actual === "ventas", alTocar: () => NavVet.irAVentas() }]
           : []),
+        { clave: "configuracion", texto: "Configuración", icono: "ajustes", activo: actual === "configuracion", alTocar: () => NavVet.irAConfiguracion() },
       ]}
       alCerrarSesion={() => NavVet.cerrarSesion()}
     />

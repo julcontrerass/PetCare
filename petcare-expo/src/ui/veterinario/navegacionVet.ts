@@ -23,6 +23,8 @@ export const NavVet = {
   irAEstadisticas() { router.push("/vet/estadisticas"); },
   /** Pacientes internados o en guardería. */
   irAInternacion() { router.push("/vet/internacion"); },
+  /** Modo oscuro, avisos, contraseña y la cuenta. */
+  irAConfiguracion() { router.push("/vet/configuracion"); },
   /** AgregarConsultaActivity; [pacienteId] deja elegido el paciente (`EXTRA_PACIENTE_ID`). */
   agregarConsulta(pacienteId?: string | null) {
     router.push(pacienteId ? { pathname: "/vet/consulta-nueva", params: { paciente: pacienteId } } : "/vet/consulta-nueva");

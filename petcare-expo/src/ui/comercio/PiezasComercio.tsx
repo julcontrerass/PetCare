@@ -12,8 +12,9 @@ import { Icono, type NombreIcono } from "../common/Icono";
 import { ImagenRemota } from "../common/ImagenRemota";
 import { Texto } from "../common/Texto";
 import { Colores } from "../common/tema";
+import { conTema } from "../../theme/estilosConTema";
 
-export const ESTILO_CATEGORIA: Record<CategoriaProducto, { icono: NombreIcono; color: string; fondo: string }> = {
+export const ESTILO_CATEGORIA: Record<CategoriaProducto, { icono: NombreIcono; color: string; fondo: string }> = conTema({
   Alimento: { icono: "nutricion", color: Colores.accentOrangeDark, fondo: Colores.lightOrange },
   Medicamento: { icono: "medicamento", color: Colores.accentPurple, fondo: Colores.lightPurple },
   Vacuna: { icono: "vacuna", color: Colores.primaryTeal, fondo: Colores.lightTeal },
@@ -21,7 +22,7 @@ export const ESTILO_CATEGORIA: Record<CategoriaProducto, { icono: NombreIcono; c
   Accesorio: { icono: "mascotas", color: Colores.brandNavy, fondo: Colores.iconBlueBg },
   Higiene: { icono: "gota", color: Colores.tealDark, fondo: Colores.iconTealBg },
   Otro: { icono: "botiquin", color: Colores.textGray, fondo: Colores.lightGray },
-};
+});
 
 /** La foto del producto o, si no tiene, el ícono de su categoría sobre su color. */
 export function FotoProducto({ p, tamano, radio = 14, estilo }: { p: Producto; tamano: number | "lleno"; radio?: number; estilo?: StyleProp<ViewStyle> }) {

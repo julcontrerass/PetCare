@@ -9,6 +9,7 @@ import { Icono, type NombreIcono } from "../common/Icono";
 import { Texto } from "../common/Texto";
 import { Colores, sombra } from "../common/tema";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
+import { conTema } from "../../theme/estilosConTema";
 
 /** Ícono del tipo de registro (también el del estado vacío). */
 export const ICONO_TIPO_REGISTRO: Record<TipoRegistro, NombreIcono> = {
@@ -19,13 +20,13 @@ export const ICONO_TIPO_REGISTRO: Record<TipoRegistro, NombreIcono> = {
   DOCUMENTO: "documento",
 };
 
-const ESTILO_TIPO: Record<TipoRegistro, { fondo: string; color: string }> = {
+const ESTILO_TIPO: Record<TipoRegistro, { fondo: string; color: string }> = conTema({
   VACUNA: { fondo: Colores.lightGreen, color: Colores.successGreen },
   DESPARASITACION: { fondo: Colores.lightOrange, color: Colores.accentOrange },
   CIRUGIA: { fondo: Colores.lightPurple, color: Colores.accentPurple },
   TRATAMIENTO: { fondo: Colores.lightPurple, color: Colores.accentPurple },
   DOCUMENTO: { fondo: Colores.lightOrange, color: Colores.accentOrange },
-};
+});
 
 /** Tono del chip de estado: Vencida rojo, Próxima naranja, Finalizado gris y el resto verde. */
 export function tonoDeEstado(estado: string): TonoChip {

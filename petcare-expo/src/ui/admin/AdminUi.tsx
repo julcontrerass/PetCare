@@ -8,17 +8,18 @@ import { ImagenRemota } from "../common/ImagenRemota";
 import { Texto } from "../common/Texto";
 import { Colores } from "../common/tema";
 import type { NombreIcono } from "../common/Icono";
+import { conTema } from "../../theme/estilosConTema";
 
 /** Aspecto de una etiqueta de estado (los bg_chip_* de Android). */
 export type TonoEtiqueta = "neutro" | "neutroTeal" | "ok" | "aviso" | "peligro";
 
-const TONOS: Record<TonoEtiqueta, { fondo: string; texto: string }> = {
+const TONOS: Record<TonoEtiqueta, { fondo: string; texto: string }> = conTema({
   neutro: { fondo: "#EEF2F1", texto: Colores.textGray },
   neutroTeal: { fondo: "#EEF2F1", texto: Colores.tealDark },
   ok: { fondo: Colores.lightGreen, texto: Colores.successGreen },
   aviso: { fondo: Colores.lightOrange, texto: Colores.accentOrangeDark },
   peligro: { fondo: Colores.lightRed, texto: Colores.dangerRed },
-};
+});
 
 export interface EstiloEstado {
   texto: string;

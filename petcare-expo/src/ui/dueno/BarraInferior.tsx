@@ -119,6 +119,7 @@ const OPCIONES: OpcionMenu[] = [
   { clave: "salud", texto: "Vacunas y documentos", icono: "vacuna", restaurar: true, accion: () => NavDueno.abrirCarnet() },
   { clave: "calendario", texto: "Calendario", icono: "calendario", restaurar: false, accion: () => NavDueno.irACalendario() },
   { clave: "notificaciones", texto: "Notificaciones", icono: "notificacion", restaurar: true, accion: () => NavDueno.mostrarNotificaciones() },
+  { clave: "configuracion", texto: "Configuración", icono: "ajustes", restaurar: false, accion: () => NavDueno.irAConfiguracion() },
 ];
 
 function FilaMenu({ icono, texto, color, fondo, punto, alTocar, clave }: {
@@ -132,7 +133,7 @@ function FilaMenu({ icono, texto, color, fondo, punto, alTocar, clave }: {
       testID={`mas-${clave}`}
       onPress={alTocar}
       {...foco.props}
-      style={({ pressed }) => [estilos.fila, pressed ? { backgroundColor: "#F2F4F4" } : null, cursorTocable, estiloFoco(foco.enfocado)]}
+      style={({ pressed }) => [estilos.fila, pressed ? estilos.filaPresionada : null, cursorTocable, estiloFoco(foco.enfocado)]}
     >
       <View style={[estilos.cajaIcono, fondo ? { backgroundColor: fondo } : null]}>
         <Icono nombre={icono} tamano={20} color={color ?? Colores.primaryTeal} />
@@ -220,6 +221,7 @@ export function useCerrarMenuAlCambiar(ruta: string | undefined): void {
 }
 
 const estilos = StyleSheet.create({
+  filaPresionada: { backgroundColor: "#F2F4F4" },
   exterior: { width: "100%", alignItems: "center" },
   barra: {
     width: "100%", maxWidth: ANCHO_COLUMNA, flexDirection: "row", alignItems: "center", backgroundColor: Colores.white,

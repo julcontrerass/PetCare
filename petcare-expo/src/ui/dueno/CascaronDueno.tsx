@@ -26,7 +26,7 @@ export const INTERVALO_ACTUALIZACION_MS = 30_000;
 /** Pantallas del grupo: las tres pestañas y las rutas ocultas (la barra queda siempre visible). */
 export const PANTALLAS_OCULTAS = [
   "calendario", "perfil", "perfil-editar", "veterinarios", "solicitudes", "mascota-nueva", "mascota/[id]",
-  "evento-nuevo", "evento/[id]", "urgencias",
+  "evento-nuevo", "evento/[id]", "urgencias", "configuracion",
 ] as const;
 
 function usePanelNotificaciones(): boolean {

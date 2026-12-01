@@ -60,6 +60,7 @@ function opcionesRecepcion(abrirEquipo: () => void): OpcionMas[] {
     lista.push({ clave: "ventas", texto: "Ventas y stock", icono: "grafico", detalle: "Vender, productos y stock", accion: () => NavRecepcion.irAVentas() });
   }
   lista.push({ clave: "equipo", texto: "Mis veterinarias y equipo", icono: "sede", accion: abrirEquipo });
+  lista.push({ clave: "configuracion", texto: "Configuración", icono: "ajustes", detalle: "Modo oscuro y cuenta", accion: () => NavRecepcion.irAConfiguracion() });
   if (Sesion.rolesDisponibles.includes("VETERINARIO")) lista.push({ clave: "modo-vet", texto: "Pasar al modo veterinario", icono: "veterinario", accion: () => void ModoDeUso.cambiar("VETERINARIO") });
   if (Sesion.rolesDisponibles.includes("DUENO")) lista.push({ clave: "modo-dueno", texto: "Pasar al modo dueño", icono: "perro", accion: () => void ModoDeUso.cambiar("DUENO") });
   return lista;
@@ -113,7 +114,7 @@ export function MenuLateralRecepcion({ ruta }: { ruta: string }) {
   useDatos();
   const seccion = seccionLateral(ruta);
   // "Turno nuevo" se abre encima: queda marcada la sección de la que se vino
-  const actual = useSeccionMarcada(seccion, ["hoy", "agenda", "pacientes", "perfil", "ventas"].includes(seccion), "hoy");
+  const actual = useSeccionMarcada(seccion, ["hoy", "agenda", "pacientes", "perfil", "ventas", "configuracion"].includes(seccion), "hoy");
   const ir: Record<SeccionRecepcion, () => void> = {
     hoy: () => NavRecepcion.irAHoy(),
     agenda: () => NavRecepcion.irAAgenda(),
@@ -128,9 +129,12 @@ export function MenuLateralRecepcion({ ruta }: { ruta: string }) {
         clave: s.seccion, texto: s.seccion === "perfil" ? "Perfil" : s.titulo, icono: s.seccion === "perfil" ? "persona" : s.icono,
         activo: actual === s.seccion, alTocar: ir[s.seccion],
       }))}
-      otras={ComercioRepo.veterinarias.length > 0
-        ? [{ clave: "ventas", texto: "Ventas y stock", icono: "grafico", activo: actual === "ventas", alTocar: () => NavRecepcion.irAVentas() }]
-        : undefined}
+      otras={[
+        ...(ComercioRepo.veterinarias.length > 0
+          ? [{ clave: "ventas", texto: "Ventas y stock", icono: "grafico" as const, activo: actual === "ventas", alTocar: () => NavRecepcion.irAVentas() }]
+          : []),
+        { clave: "configuracion", texto: "Configuración", icono: "ajustes", activo: actual === "configuracion", alTocar: () => NavRecepcion.irAConfiguracion() },
+      ]}
       alCerrarSesion={() => NavRecepcion.cerrarSesion()}
     />
   );

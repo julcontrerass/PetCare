@@ -9,7 +9,7 @@ import type {
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
   NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto, RegistroSaludDto, RutaDto,
   SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, TurnoPorCobrarDto,
   EstadisticasVetDto, InternacionDto, NuevaInternacionDto, NuevoControlInternacionDto, HistoriaCompartidaDto, HistoriaPublicaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, NuevaClinicaDto, TipoHabilitacion, EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, CuentaMiembroCreadaDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "./dtos";
 import { normalizarPerfil } from "./dtos";
@@ -387,6 +387,15 @@ export class SupabaseFuente implements FuenteDatos {
 
   async movimientos(productoId: string): Promise<MovimientoStockDto[]> {
     return ok(await this.cliente.rpc("movimientos_de", { p_producto: productoId })) as MovimientoStockDto[];
+  }
+
+  async turnosPorCobrar(clinicaId: string): Promise<TurnoPorCobrarDto[]> {
+    return (ok(await this.cliente.rpc("turnos_por_cobrar", { p_clinica: clinicaId })) ?? []) as TurnoPorCobrarDto[];
+  }
+
+  async cobrarTurno(turnoId: string, medioPago: string, precio: number | null): Promise<VentaRegistradaDto> {
+    const filas = ok(await this.cliente.rpc("cobrar_turno", { p_turno: turnoId, p_medio_pago: medioPago, p_precio: precio })) as VentaRegistradaDto[];
+    return filas[0];
   }
 
   async registrarVenta(clinicaId: string, items: unknown[], medioPago: string, cliente: string | null, nota: string | null): Promise<VentaRegistradaDto> {

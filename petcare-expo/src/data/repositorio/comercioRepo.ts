@@ -83,6 +83,21 @@ export interface Movimiento {
 const aprobada = (c: ClinicaDto) => c.estado === "activo" && (c.revision ?? "aprobada") === "aprobada";
 const tiene = (c: ClinicaDto, roles: string[]) => c.roles.some((r) => roles.includes(r));
 
+/** Un turno de la veterinaria que falta cobrar. */
+export interface TurnoPorCobrar {
+  id: string;
+  fecha: LocalDate;
+  hora: string;
+  estado: string;
+  mascota: string;
+  dueno: string | null;
+  veterinario: string | null;
+  servicio: string;
+  lugar: string | null;
+  /** Precio del lugar para ese servicio; null si está "a consultar". */
+  precio: number | null;
+}
+
 class ComercioRepoImpl {
   private _productos: Producto[] = [];
   private _clinicaId: string | null = null;
@@ -204,6 +219,21 @@ class ComercioRepoImpl {
     const venta = await Servicios.fuente.registrarVenta(c.id, itemsParaLaBase(renglones), medioPago, cliente.trim() || null, nota.trim() || null);
     await this.cargarProductos().catch(() => {});
     return venta;
+  }
+
+  /** Los turnos de los lugares de la veterinaria elegida que faltan cobrar. */
+  async turnosPorCobrar(): Promise<TurnoPorCobrar[]> {
+    const c = this.exigir();
+    return (await Servicios.fuente.turnosPorCobrar(c.id)).map((t) => ({
+      id: t.turno_id, fecha: LocalDate.parse(t.fecha.slice(0, 10)), hora: t.hora.slice(0, 5), estado: t.estado, mascota: t.mascota,
+      dueno: t.dueno, veterinario: t.veterinario, servicio: t.servicio, lugar: t.lugar,
+      precio: t.precio == null ? null : Number(t.precio),
+    }));
+  }
+
+  /** Cobra el turno (una venta con su comprobante); [precio] si el lugar no lo tiene o se cobra otro. */
+  async cobrarTurno(t: TurnoPorCobrar, medioPago: string, precio: number | null): Promise<VentaRegistradaDto> {
+    return Servicios.fuente.cobrarTurno(t.id, medioPago, precio);
   }
 
   async ventas(desde: LocalDate, hasta: LocalDate): Promise<Venta[]> {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Text, type TextProps, type TextStyle } from "react-native";
-import { Colores, Fuentes } from "./tema";
+import { Colores, Fuentes, tonoDeTexto } from "./tema";
 import { Diseno } from "./Diseno";
 
 export type VarianteTexto = "titulo" | "subtitulo" | "cuerpo" | "chico" | "etiqueta" | "boton";
@@ -48,7 +48,7 @@ export function Texto({ variante = "cuerpo", color, negrita, peso, tamano, centr
     fontFamily: Fuentes[peso ?? (negrita ? "bold" : v.peso)],
     fontSize: tamano ?? v.fontSize,
     lineHeight: tamano ? Math.round(tamano * 1.35) : v.lineHeight,
-    color: color ?? (varianteOscura[variante] ?? v.color),
+    color: tonoDeTexto(color ?? (varianteOscura[variante] ?? v.color)),
     ...(centrado ? { textAlign: "center" } : null),
   };
   return (

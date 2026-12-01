@@ -1,6 +1,6 @@
 import type {
   AccesoDto, AccesoHistorialDto, ActividadDto, ArchivoDto, BloqueoAfectadoDto, BloqueoDto,
-  MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto,
+  MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, TurnoPorCobrarDto,
   EstadisticasVetDto, InternacionDto, NuevaInternacionDto, NuevoControlInternacionDto, HistoriaCompartidaDto, HistoriaPublicaDto, CuentaDuenoCreadaDto, DuenoBuscadoDto, DuenoMascotaDto,
   EstudioTurnoDto, HoraOcupadaDto, InformeDto, InvitacionCoduenoDto, JsonObject, MascotaDto, NotificacionDto, NuevaCuentaDuenoDto, NuevaMascotaDto,
   NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto, NuevoRecordatorioDto,
@@ -97,6 +97,10 @@ export interface FuenteDatos {
   resumenComercio(clinicaId: string): Promise<ResumenComercioDto>;
   movimientos(productoId: string): Promise<MovimientoStockDto[]>;
   registrarVenta(clinicaId: string, items: unknown[], medioPago: string, cliente: string | null, nota: string | null): Promise<VentaRegistradaDto>;
+  /** Los turnos de los lugares de la veterinaria que faltan cobrar (de hoy y atendidos de los últimos 60 días). */
+  turnosPorCobrar(clinicaId: string): Promise<TurnoPorCobrarDto[]>;
+  /** Cobra el turno como una venta; [precio] solo si el lugar no lo tiene (o se cobra otro). */
+  cobrarTurno(turnoId: string, medioPago: string, precio: number | null): Promise<VentaRegistradaDto>;
   anularVenta(ventaId: string, motivo: string): Promise<void>;
   ventas(clinicaId: string, desde: string, hasta: string): Promise<VentaDto[]>;
   /** El titular le da o le saca a una recepcionista el permiso de precios y stock. */
@@ -324,6 +328,8 @@ export class FuenteBase implements FuenteDatos {
   }
   async movimientos(_p: string): Promise<MovimientoStockDto[]> { return []; }
   async registrarVenta(_c: string, _i: unknown[], _m: string, _cl: string | null, _n: string | null): Promise<VentaRegistradaDto> { return { id: "", numero: 0, total: 0 }; }
+  async turnosPorCobrar(_c: string): Promise<TurnoPorCobrarDto[]> { return []; }
+  async cobrarTurno(_t: string, _m: string, _p: number | null): Promise<VentaRegistradaDto> { return { id: "", numero: 0, total: 0 }; }
   async anularVenta(_v: string, _m: string): Promise<void> {}
   async ventas(_c: string, _d: string, _h: string): Promise<VentaDto[]> { return []; }
   async cambiarPermisoComercio(_m: string, _v: boolean): Promise<void> {}

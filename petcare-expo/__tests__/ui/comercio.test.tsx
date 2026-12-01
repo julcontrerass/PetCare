@@ -112,6 +112,34 @@ describe("Ventas y stock en la veterinaria", () => {
     expect(screen.getByText("Comprobante interno N° 000001")).toBeTruthy();
   });
 
+  it("la recepción cobra los turnos con el precio del lugar, o escribiéndolo si está a consultar", async () => {
+    const hoy = LocalDate.now().toString();
+    fuente.porCobrar = [
+      { turno_id: "t1", fecha: hoy, hora: "10:00:00", estado: "completado", mascota: "Toby", dueno: "Lucía", veterinario: "Dr. Vera", servicio: "Chequeo médico integral", lugar: "Panda", precio: 12000 },
+      { turno_id: "t2", fecha: hoy, hora: "11:00:00", estado: "pendiente", mascota: "Mia", dueno: "Ana", veterinario: "Dra. Paz", servicio: "Vacuna", lugar: "Panda", precio: null },
+    ];
+    await entrar(LAURA);
+    await irA("Turnos (2)");
+    expect(screen.getByText("$ 12.000")).toBeTruthy();
+    expect(screen.getByText("Precio a consultar")).toBeTruthy();
+
+    // Con el precio del lugar
+    await fireEvent.press(screen.getByLabelText("Cobrar Chequeo médico integral de Toby"));
+    await fireEvent.press(screen.getByLabelText("Transferencia"));
+    await act(async () => { fireEvent.press(screen.getByText("Cobrar $ 12.000")); });
+    expect(fuente.llamadas).toContain("cobrarTurno:t1:transferencia:del lugar");
+    expect(screen.getByText("Turno cobrado")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Listo"));
+    await act(async () => {});
+    expect(screen.queryByLabelText("Cobrar Chequeo médico integral de Toby")).toBeNull();
+
+    // A consultar: se escribe el precio
+    await fireEvent.press(screen.getByLabelText("Cobrar Vacuna de Mia"));
+    await fireEvent.changeText(screen.getByPlaceholderText("0"), "9500");
+    await act(async () => { fireEvent.press(screen.getByText("Cobrar $ 9.500")); });
+    expect(fuente.llamadas).toContain("cobrarTurno:t2:efectivo:9500");
+  });
+
   it("en efectivo calcula el vuelto, y no deja cobrar más de lo que hay", async () => {
     await entrar(LAURA);
     await irA("Vender");

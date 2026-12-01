@@ -10,7 +10,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icono, type NombreIcono } from "./Icono";
 import { Insignia } from "./Insignia";
 import { useMargenes } from "./Margenes";
-import { Colores, Tema, sombra, useTema } from "./tema";
+import { Colores, Tema, sombra, useTema, FONDO_LOGO_OSCURO } from "./tema";
 import { Texto } from "./Texto";
 import { ANCHO_MENU_LATERAL, cursorTocable, estiloFoco, useEscritorio, useFoco } from "./Web";
 import { InsigniaModo, TarjetaCuenta } from "./ModoCuenta";
@@ -111,7 +111,7 @@ export function MenuLateral({ marca, principal, secciones, otras, alCerrarSesion
       {marca ? (
         <View style={estilos.marca}>{marca}</View>
       ) : (
-        <Image source={LOGO} resizeMode="contain" accessibilityLabel="Logo de PetCare" style={estilos.logo} />
+        <Image source={LOGO} resizeMode="contain" accessibilityLabel="Logo de PetCare" style={[estilos.logo, Tema.oscuro() ? estilos.logoOscuro : null]} />
       )}
       <InsigniaModo grande estilo={estilos.modo} />
       {principal ? <BotonPrincipal {...principal} /> : null}
@@ -174,6 +174,7 @@ const estilos = StyleSheet.create({
   },
   // Alto explícito: en la web `aspectRatio` con `width` deja la imagen con su alto natural
   logo: { width: 130, height: (130 * 648) / 840, alignSelf: "center", marginBottom: 20 },
+  logoOscuro: { backgroundColor: FONDO_LOGO_OSCURO, borderRadius: 16 },
   marca: { marginBottom: 16, paddingHorizontal: 4 },
   principal: {
     flexDirection: "row",

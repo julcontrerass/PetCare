@@ -14,6 +14,7 @@ export default function LayoutRecepcion() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="turno-nuevo" />
         <Stack.Screen name="ventas" />
+        <Stack.Screen name="configuracion" />
       </Stack>
     </MarcoConMenu>
   );

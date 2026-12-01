@@ -6,7 +6,7 @@ import type {
   NuevaMascotaDto, NuevaPrescripcionDto, NuevaSedeDto, NuevoArchivoDto, NuevoEstudioTurnoDto, NuevoInformeDto,
   NuevoRecordatorioDto, NuevoRegistroSaludDto, NuevoTurnoDto, PerfilDto, PrescripcionDto, RecordatorioDto,
   RegistroSaludDto, RutaDto, SedeDto, SolicitudAccesoDto, SolicitudAltaVeterinarioDto, TomaDto, TurnoDto, VeterinarioDto,
-  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto,
+  AgendaManejadaDto, BloqueoAfectadoDto, BloqueoDto, MovimientoStockDto, NuevoProductoDto, ProductoDto, ResumenComercioDto, VentaDto, VentaRegistradaDto, VeterinariaParaTurnoDto, UbicacionEncontradaDto, TurnoPorCobrarDto,
   EstadisticasVetDto, InternacionDto, NuevaInternacionDto, NuevoControlInternacionDto, HistoriaCompartidaDto, HistoriaPublicaDto, ClinicaAdminDto, ClinicaDto, ClinicaParaRevisarDto, CuentaMiembroCreadaDto, NuevaClinicaDto, RevisionClinica, TipoHabilitacion,
   EspecialidadParaRevisarDto, EspecialidadVetDto, NuevoCertificadoDto, MiembroClinicaDto, NuevaCuentaMiembroDto, RolClinica,
 } from "../../src/data/remoto/dtos";
@@ -468,6 +468,24 @@ export class FuenteEnMemoria extends FuenteBase {
   }
 
   /** Como registrar_venta: el precio lo pone el producto, se rechaza si no hay stock y el número es correlativo. */
+  /** Lo que devuelve turnos_por_cobrar en las pruebas. */
+  porCobrar: TurnoPorCobrarDto[] = [];
+
+  override async turnosPorCobrar(clinicaId: string): Promise<TurnoPorCobrarDto[]> {
+    this.llamadas.push(`turnosPorCobrar:${clinicaId}`);
+    return this.porCobrar.map((t) => ({ ...t }));
+  }
+
+  override async cobrarTurno(turnoId: string, medioPago: string, precio: number | null): Promise<VentaRegistradaDto> {
+    this.llamadas.push(`cobrarTurno:${turnoId}:${medioPago}:${precio ?? "del lugar"}`);
+    const t = this.porCobrar.find((x) => x.turno_id === turnoId);
+    if (!t) throw new Error("Ese turno ya está cobrado");
+    const total = precio ?? Number(t.precio);
+    if (!Number.isFinite(total)) throw new Error(`Ese lugar no tiene precio para ${t.servicio}: escribilo para cobrar`);
+    this.porCobrar = this.porCobrar.filter((x) => x.turno_id !== turnoId);
+    return { id: `venta-${turnoId}`, numero: 101, total };
+  }
+
   override async registrarVenta(clinicaId: string, items: unknown[], medioPago: string, cliente: string | null, nota: string | null): Promise<VentaRegistradaDto> {
     this.llamadas.push(`registrarVenta:${clinicaId}:${medioPago}:${JSON.stringify(items)}`);
     this.exigirPermiso(clinicaId, "ventas", "No tenés permiso para vender en esta veterinaria");

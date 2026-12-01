@@ -38,6 +38,7 @@ export const NavDueno = {
     router.push({ pathname: "/dueno/evento/[id]", params: { id: evento.id } });
   },
   irAPerfil() { router.navigate("/dueno/perfil"); },
+  irAConfiguracion() { router.navigate("/dueno/configuracion"); },
   irAEditarPerfil() { router.push("/dueno/perfil-editar"); },
   irAVeterinarios() { router.navigate("/dueno/veterinarios"); },
   irASolicitudes() { router.navigate("/dueno/solicitudes"); },

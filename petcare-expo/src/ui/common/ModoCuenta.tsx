@@ -12,17 +12,18 @@ import { Avatar } from "./Avatar";
 import { Icono, type NombreIcono } from "./Icono";
 import { Colores, useTema } from "./tema";
 import { Texto } from "./Texto";
+import { conTema } from "../../theme/estilosConTema";
 
 export type ModoCuenta = "dueno" | "veterinario" | "titular" | "administracion" | "recepcion" | "admin";
 
-export const MODOS: Record<ModoCuenta, { titulo: string; pastilla: string; icono: NombreIcono; color: string; fondo: string }> = {
+export const MODOS: Record<ModoCuenta, { titulo: string; pastilla: string; icono: NombreIcono; color: string; fondo: string }> = conTema({
   dueno: { titulo: "Dueño de mascotas", pastilla: "Modo dueño", icono: "perro", color: Colores.accentOrangeDark, fondo: Colores.lightOrange },
   veterinario: { titulo: "Veterinario", pastilla: "Modo veterinario", icono: "veterinario", color: Colores.primaryTeal, fondo: Colores.lightTeal },
   titular: { titulo: "Titular de la veterinaria", pastilla: "Titular", icono: "sede", color: Colores.accentPurple, fondo: Colores.lightPurple },
   administracion: { titulo: "Administración de la veterinaria", pastilla: "Administración", icono: "sede", color: Colores.accentPurple, fondo: Colores.lightPurple },
   recepcion: { titulo: "Recepción", pastilla: "Modo recepción", icono: "personas", color: Colores.accentPurple, fondo: Colores.lightPurple },
   admin: { titulo: "Administrador de PetCare", pastilla: "Modo administrador", icono: "admin", color: Colores.brandNavy, fondo: Colores.iconBlueBg },
-};
+});
 
 /** El modo en que entró la cuenta; en el de la veterinaria, según su rol en la veterinaria principal. */
 export function modoActual(): ModoCuenta | null {

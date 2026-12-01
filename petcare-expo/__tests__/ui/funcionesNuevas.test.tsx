@@ -12,7 +12,7 @@ import { Avisos } from "../../src/ui/common/Avisos";
 import HistoriaCompartidaPantalla from "../../src/ui/common/HistoriaCompartidaPantalla";
 import { CompartirHistoriaHoja } from "../../src/ui/dueno/CompartirHistoriaHoja";
 import { InternacionMascota } from "../../src/ui/dueno/InternacionMascota";
-import PerfilPantalla from "../../src/ui/dueno/PerfilPantalla";
+import ConfiguracionDueno from "../../src/ui/dueno/ConfiguracionDueno";
 import UrgenciasPantalla from "../../src/ui/dueno/UrgenciasPantalla";
 import EstadisticasPantalla, { porcentaje, rangoDe } from "../../src/ui/veterinario/EstadisticasPantalla";
 import InternacionPantalla, { numeroDe } from "../../src/ui/veterinario/InternacionPantalla";
@@ -250,7 +250,7 @@ describe("Recordatorios del dueño", () => {
     fuente().mascotas.push(Escenario.mascota("m1", "Rex"));
     fuente().accesosGuardados.push(accesoDto("a1", "m1", Escenario.VET_ID, "activo", "dueno"));
     await ingresarComo(dueno);
-    await render(<PerfilPantalla />);
+    await render(<ConfiguracionDueno />);
     await fireEvent.press(screen.getByRole("button", { name: "Recordatorios" }));
     await fireEvent.press(screen.getByText("Por correo (el día antes del turno y una semana antes de cada dosis)"));
     await fireEvent.press(screen.getByText("Guardar"));

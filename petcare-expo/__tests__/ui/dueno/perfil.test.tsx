@@ -10,6 +10,7 @@ import { Avisos } from "../../../src/ui/common/Avisos";
 import { AvisosHost } from "../../../src/ui/common/AvisosHost";
 import EditarPerfilPantalla from "../../../src/ui/dueno/EditarPerfilPantalla";
 import PerfilPantalla from "../../../src/ui/dueno/PerfilPantalla";
+import ConfiguracionDueno from "../../../src/ui/dueno/ConfiguracionDueno";
 import { Escenario, accesoDto, type FuenteEnMemoria } from "../../soporte/fuenteEnMemoria";
 import { ingresarComo, ingresarComoDueno, limpiarServicios, prepararServicios } from "../../soporte/pruebaBase";
 import { enrutador, fijarRuta } from "../../soporte/rutas";
@@ -56,6 +57,10 @@ describe("PerfilPantalla", () => {
     expect(screen.getByText("Calle 123")).toBeTruthy();
     expect(screen.getByRole("button", { name: "2 Mascotas" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "1 Veterinarios" })).toBeTruthy();
+    // Cerrar sesión, la contraseña, los recordatorios y la baja están en Configuración
+    await fireEvent.press(screen.getByRole("button", { name: "Configuración" }));
+    expect(enrutador.navigate).toHaveBeenCalledWith("/dueno/configuracion");
+    await mostrar(<ConfiguracionDueno />);
 
     await fireEvent.press(screen.getByRole("button", { name: "Cerrar sesión" }));
     expect(screen.getByText("¿Cerrar sesión?")).toBeTruthy();
@@ -65,7 +70,7 @@ describe("PerfilPantalla", () => {
 
   it("eliminar la cuenta pide confirmación", async () => {
     await ingresarComoDueno();
-    await mostrar(<PerfilPantalla />);
+    await mostrar(<ConfiguracionDueno />);
 
     await fireEvent.press(screen.getByRole("button", { name: "Eliminar mi cuenta" }));
     expect(screen.getByText("¿Eliminar tu cuenta?")).toBeTruthy();
@@ -119,33 +124,34 @@ describe("PerfilPantalla", () => {
     expect(enrutador.navigate).toHaveBeenCalledWith("/dueno/mascotas");
   });
 
-  it("Editar datos personales lleva a la edición y cambiar contraseña valida los campos", async () => {
+  it("Editar datos personales lleva a la edición y cambiar contraseña (en Configuración) valida los campos", async () => {
     await ingresarComoDueno();
     await mostrar(<PerfilPantalla />);
 
     await fireEvent.press(screen.getByRole("button", { name: "Editar datos personales" }));
     expect(enrutador.push).toHaveBeenCalledWith("/dueno/perfil-editar");
+    await mostrar(<ConfiguracionDueno />);
 
     await fireEvent.press(screen.getByRole("button", { name: "Cambiar contraseña" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Guardar" }));
-    expect(screen.getByText("Ingresá tu contraseña actual")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Guardar"));
+    expect(Avisos.estado.banner?.mensaje).toBe("Ingresá tu contraseña actual");
     await fireEvent.changeText(screen.getByPlaceholderText("Contraseña actual"), "123456");
     await fireEvent.changeText(screen.getByPlaceholderText("Nueva contraseña"), "123");
-    await fireEvent.press(screen.getByRole("button", { name: "Guardar" }));
-    expect(screen.getByText("La nueva contraseña debe tener al menos 6 caracteres")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Guardar"));
+    expect(Avisos.estado.banner?.mensaje).toBe("La nueva contraseña debe tener al menos 6 caracteres");
     await fireEvent.changeText(screen.getByPlaceholderText("Nueva contraseña"), "abcdef");
     await fireEvent.changeText(screen.getByPlaceholderText("Confirmar nueva contraseña"), "abcdeg");
-    await fireEvent.press(screen.getByRole("button", { name: "Guardar" }));
-    expect(screen.getByText("Las contraseñas no coinciden")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Guardar"));
+    expect(Avisos.estado.banner?.mensaje).toBe("Las contraseñas no coinciden");
     await fireEvent.changeText(screen.getByPlaceholderText("Nueva contraseña"), "123456");
     await fireEvent.changeText(screen.getByPlaceholderText("Confirmar nueva contraseña"), "123456");
-    await fireEvent.press(screen.getByRole("button", { name: "Guardar" }));
-    expect(screen.getByText("La nueva contraseña debe ser distinta a la actual")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Guardar"));
+    expect(Avisos.estado.banner?.mensaje).toBe("La nueva contraseña debe ser distinta a la actual");
     await fireEvent.changeText(screen.getByPlaceholderText("Nueva contraseña"), "abcdef");
     await fireEvent.changeText(screen.getByPlaceholderText("Confirmar nueva contraseña"), "abcdef");
-    await fireEvent.press(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.press(screen.getByText("Guardar"));
     await waitFor(() => expect(fuente.llamadas).toContain(`password:${Escenario.DUENO_ID}@prueba.test`));
-    expect(screen.getByText("Contraseña actualizada")).toBeTruthy();
+    expect(Avisos.estado.banner?.mensaje).toBe("Contraseña actualizada");
   });
 
   it("tocar la foto sin foto pide elegir una primero", async () => {

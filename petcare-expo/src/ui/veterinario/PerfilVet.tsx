@@ -16,7 +16,6 @@ import { Sesion } from "../../data/sesion";
 import type { SedeVet } from "../../model/modelos";
 import { LocalDate } from "../../util/tiempo";
 import { Avisos } from "../common/Avisos";
-import { BajaDeCuenta } from "../common/BajaDeCuenta";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { ModoDeUso } from "../common/ModoDeUso";
 import { PantallaBase } from "../common/PantallaBase";
@@ -24,7 +23,7 @@ import { VeterinariasHoja, resumenVeterinarias } from "../common/VeterinariasHoj
 import { Tarjeta } from "../common/Tarjeta";
 import { TitulosEspecialidadesHoja } from "../common/TitulosEspecialidades";
 import { Texto } from "../common/Texto";
-import { Colores, Tema, sombra, useTema } from "../common/tema";
+import { Colores, sombra, useTema } from "../common/tema";
 import { useDatos } from "../common/useDatos";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
 import { FotoVet } from "../common/VetUi";
@@ -215,11 +214,6 @@ export function PerfilVet() {
       <Grupo>
         <Fila icono="editar" titulo="Editar perfil profesional" chevron fondoIcono={Colores.lightTeal} onPress={() => setDialogo({ tipo: "perfil" })} />
         <Divisor />
-        <Fila
-          icono="notificacion"
-          titulo={Tema.oscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} chevron
-          onPress={() => void Tema.alternar()}
-        />
         {/* Todo veterinario puede cargar sus propias mascotas: el modo dueño está siempre disponible */}
         {Sesion.rolesDisponibles.includes("DUENO") ? (
           <>
@@ -235,15 +229,8 @@ export function PerfilVet() {
           </>
         ) : null}
         <Divisor />
-        <Fila icono="llave" titulo="Cambiar contraseña" chevron onPress={() => setDialogo({ tipo: "password" })} />
-        <Divisor />
-        <Fila icono="notificacion" titulo="Notificaciones" chevron onPress={() => setDialogo({ tipo: "notificaciones" })} />
-        <Divisor />
-        <Fila icono="salir" titulo="Cerrar sesión" chevron color={Colores.dangerRed} fondoIcono={Colores.lightRed} colorIcono={Colores.dangerRed} onPress={NavVet.cerrarSesion} />
-        <Divisor />
-        <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mi cuenta" onPress={BajaDeCuenta.confirmar} style={[{ padding: 14, alignItems: "center" }, cursorTocable]}>
-          <Texto variante="cuerpo" tamano={14} color={Colores.textGray}>Eliminar mi cuenta</Texto>
-        </Pressable>
+        {/* Modo oscuro, avisos, contraseña, cerrar sesión y baja de la cuenta */}
+        <Fila icono="ajustes" titulo="Configuración" chevron onPress={() => NavVet.irAConfiguracion()} />
       </Grupo>
 
       {dialogo.tipo === "sede" ? (

@@ -997,3 +997,18 @@ export interface HistoriaPublicaDto {
   vence_at: string;
   creada_at: string;
 }
+
+/** Un turno de los lugares de la veterinaria que falta cobrar (rpc turnos_por_cobrar). */
+export interface TurnoPorCobrarDto {
+  turno_id: string;
+  fecha: string;
+  hora: string;
+  estado: string;
+  mascota: string;
+  dueno: string | null;
+  veterinario: string | null;
+  servicio: string;
+  lugar: string | null;
+  /** El precio del lugar para ese servicio; null si no lo cargó. */
+  precio: number | string | null;
+}

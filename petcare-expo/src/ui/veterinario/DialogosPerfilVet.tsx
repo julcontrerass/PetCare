@@ -108,7 +108,7 @@ export function DialogoEditarPerfil({ alCerrar, alGuardado }: { alCerrar: () => 
   );
 }
 
-export function DialogoCambiarPassword({ alCerrar }: { alCerrar: () => void }) {
+export function DialogoCambiarPassword({ alCerrar, email = PerfilVetRepo.email }: { alCerrar: () => void; email?: string }) {
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [confirmar, setConfirmar] = useState("");
@@ -127,7 +127,7 @@ export function DialogoCambiarPassword({ alCerrar }: { alCerrar: () => void }) {
     }
     setCargando(true);
     try {
-      await Servicios.fuente.cambiarPassword(PerfilVetRepo.email, actual, nueva);
+      await Servicios.fuente.cambiarPassword(email, actual, nueva);
       Avisos.mostrar("Contraseña actualizada");
       alCerrar();
     } catch (e) {

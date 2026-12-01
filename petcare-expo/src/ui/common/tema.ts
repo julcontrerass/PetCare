@@ -13,9 +13,43 @@ export { Fuentes, Espaciado, Radios } from "../../theme/tipografia";
 
 export type ModoTema = "claro" | "oscuro";
 
+/**
+ * Blanco que sigue blanco en modo oscuro: botones y círculos sobre el verde de las cabeceras. (El blanco de la
+ * paleta pasa a ser el fondo de las tarjetas oscuras.)
+ */
+export const BLANCO_SOBRE_COLOR = "#FFFFFFF7";
+/** Verde de la marca para texto e íconos en modo oscuro (el de siempre no se lee sobre fondo oscuro). */
+export const VERDE_TEXTO_OSCURO = "#4CC3B8";
+
+/**
+ * Colores de estado escritos como texto o ícono y su versión clara para modo oscuro (los de siempre no se leen sobre
+ * sus fondos oscuros). Como fondo (botones) se quedan como están.
+ */
+export const TEXTO_OSCURO: Record<string, string> = {
+  "#02797A": VERDE_TEXTO_OSCURO,
+  "#1B8A5A": "#5FD39A",
+  "#E5484D": "#FF8A8E",
+  "#8B5CF6": "#B79BFF",
+  "#C77700": "#FFD28A",
+};
+
+/** El color de un texto o un ícono según el tema: en oscuro el verde de la marca y los de estado se aclaran. */
+export function tonoDeTexto(color: string): string {
+  if (modo !== "oscuro") return color;
+  const c = color.toUpperCase();
+  if (c in TEXTO_OSCURO) return TEXTO_OSCURO[c];
+  // El "blanco" de la paleta en oscuro es el fondo de las tarjetas: como texto o ícono siempre se quiso blanco (va sobre
+  // botones y cabeceras de color)
+  if (c === PALETA_OSCURA.white.toUpperCase()) return "#FFFFFF";
+  return color;
+}
+
+/** Fondo claro detrás del logo de PetCare en modo oscuro (el logo tiene letras oscuras). */
+export const FONDO_LOGO_OSCURO = "#F2F5F4";
+
 const CLAVE_TEMA = "petcare_tema";
-const PALETA_CLARA: Record<keyof typeof Colores, string> = { ...Colores };
-const PALETA_OSCURA: Record<keyof typeof Colores, string> = {
+export const PALETA_CLARA: Record<keyof typeof Colores, string> = { ...Colores };
+export const PALETA_OSCURA: Record<keyof typeof Colores, string> = {
   ...PALETA_CLARA,
   black: "#F7FAFC",
   white: "#172A3A",

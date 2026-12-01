@@ -9,14 +9,15 @@ import { EstiloCategoria } from "../common/EstiloCategoria";
 import { BotonIcono } from "../common/BotonIcono";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { ImagenRemota } from "../common/ImagenRemota";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, Tema } from "../common/tema";
+import { colorOscuro } from "../../theme/estilosConTema";
 import { Texto } from "../common/Texto";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
 
 /** Etiqueta chica (HomePetChip: 10.5sp bold, relleno 8x3) con fondo y color propios. */
 export function EtiquetaColor({ texto, fondo, color, estilo }: { texto: string; fondo: string; color: string; estilo?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[estilos.etiqueta, { backgroundColor: fondo, borderRadius: 10 }, estilo]}>
+    <View style={[estilos.etiqueta, { backgroundColor: Tema.oscuro() ? colorOscuro("backgroundColor", fondo) : fondo, borderRadius: 10 }, estilo]}>
       <Texto tamano={10.5} negrita color={color}>{texto}</Texto>
     </View>
   );

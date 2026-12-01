@@ -15,11 +15,8 @@ import { Servicios } from "../../data/servicios";
 import { Sesion } from "../../data/sesion";
 import { DuenoRepo } from "../../data/repositorio/duenoRepo";
 import type { AjusteFoto } from "../../model/modelos";
-import { Errores } from "../../util/errores";
 import { Avisos } from "../common/Avisos";
-import { BajaDeCuenta } from "../common/BajaDeCuenta";
 import { Boton } from "../common/Boton";
-import { Campo } from "../common/Campo";
 import { HojaInferior } from "../common/HojaInferior";
 import { HojaLista } from "../common/HojaLista";
 import { Icono, type NombreIcono } from "../common/Icono";
@@ -29,10 +26,8 @@ import { PantallaBase } from "../common/PantallaBase";
 import { VeterinariasHoja } from "../common/VeterinariasHoja";
 import { ClinicasRepo } from "../../data/repositorio/clinicasRepo";
 import { Tarjeta } from "../common/Tarjeta";
-import { DialogoMultiple } from "../veterinario/DialogosPerfilVet";
-import { TarjetaPermiso } from "../common/TarjetaPermiso";
 import { Texto } from "../common/Texto";
-import { Colores, Tema, sombra, useTema } from "../common/tema";
+import { Colores, sombra, useTema } from "../common/tema";
 import { useDatos } from "../common/useDatos";
 import { useSesionRequerida } from "../common/useSesionRequerida";
 import { cursorTocable, estiloFoco, useFoco } from "../common/Web";
@@ -106,12 +101,6 @@ export default function PerfilPantalla() {
   const [hojaRecepcion, setHojaRecepcion] = useState(false);
   const [hojaAjuste, setHojaAjuste] = useState(false);
   const [aRecortar, setARecortar] = useState<string | null>(null);
-  const [hojaPassword, setHojaPassword] = useState(false);
-  const [hojaRecordatorios, setHojaRecordatorios] = useState(false);
-  const [actual, setActual] = useState("");
-  const [nueva, setNueva] = useState("");
-  const [confirmar, setConfirmar] = useState("");
-  const [guardando, setGuardando] = useState(false);
 
   // Entre que se abre el perfil y se revisa el alta puede haber cambiado (o se volvió de pedirla): se pide al servidor
   useFocusEffect(
@@ -209,40 +198,6 @@ export default function PerfilPantalla() {
     redibujar();
   };
 
-  // ---------- Contraseña ----------
-
-  const abrirPassword = () => {
-    setActual("");
-    setNueva("");
-    setConfirmar("");
-    setHojaPassword(true);
-  };
-
-  const guardarPassword = async () => {
-    if (guardando) return;
-    const error =
-      actual === "" ? "Ingresá tu contraseña actual"
-      : nueva.length < 6 ? "La nueva contraseña debe tener al menos 6 caracteres"
-      : nueva !== confirmar ? "Las contraseñas no coinciden"
-      : nueva === actual ? "La nueva contraseña debe ser distinta a la actual"
-      : null;
-    if (error) {
-      Avisos.mostrar(error);
-      return;
-    }
-    setGuardando(true);
-    try {
-      await Servicios.fuente.cambiarPassword(DuenoRepo.perfil.email, actual, nueva);
-      Avisos.mostrar("Contraseña actualizada");
-      setHojaPassword(false);
-    } catch (e) {
-      const mensaje = Errores.mensaje(e);
-      Avisos.mostrar(mensaje.startsWith("Correo o contraseña") ? "La contraseña actual es incorrecta" : mensaje);
-    } finally {
-      setGuardando(false);
-    }
-  };
-
   // ---------- Listas ----------
 
   const abrirMascotas = () => {
@@ -319,20 +274,11 @@ export default function PerfilPantalla() {
         <Dato icono="ubicacion" etiqueta="Dirección" valor={perfil.direccion} divisor />
       </Tarjeta>
 
-      <TarjetaPermiso estilo={{ marginTop: 16 }} />
-
       <Texto variante="titulo" tamano={17} style={{ marginTop: 22 }} accessibilityRole="header">Cuenta</Texto>
       <Tarjeta relleno={16} estilo={{ marginTop: 10, paddingVertical: 4 }}>
         <FilaCuenta icono="editar" texto="Editar datos personales" alTocar={() => NavDueno.irAEditarPerfil()} />
-        <FilaCuenta
-          icono="notificacion"
-          texto={Tema.oscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-          alTocar={() => void Tema.alternar()} divisor
-        />
         {modo ? <FilaCuenta icono="veterinario" texto={modo.texto} alTocar={modo.alTocar} divisor /> : null}
-        <FilaCuenta icono="candado" texto="Cambiar contraseña" alTocar={abrirPassword} divisor />
         <FilaCuenta icono="medico" texto="Veterinarios con acceso" alTocar={() => NavDueno.irAVeterinarios()} divisor />
-        <FilaCuenta icono="notificacion" texto="Recordatorios" alTocar={() => setHojaRecordatorios(true)} divisor />
         {/* Las veterinarias donde trabaja (o sus invitaciones); si lleva una, la registra desde acá */}
         <FilaCuenta
           icono="sede" texto={ClinicasRepo.activas.length > 0 || ClinicasRepo.invitaciones.length > 0 ? "Mis veterinarias" : "Registrar mi veterinaria"}
@@ -341,27 +287,9 @@ export default function PerfilPantalla() {
         {Sesion.rolesDisponibles.includes("RECEPCIONISTA") ? (
           <FilaCuenta icono="calendario" texto="Pasar al modo recepción" alTocar={() => void ModoDeUso.cambiar("RECEPCIONISTA")} divisor />
         ) : null}
+        {/* Modo oscuro, notificaciones, contraseña, cerrar sesión y baja de la cuenta */}
+        <FilaCuenta icono="ajustes" texto="Configuración" alTocar={() => NavDueno.irAConfiguracion()} divisor />
       </Tarjeta>
-
-      <Boton
-        titulo="Cerrar sesión" variante="peligroContorno" icono="salir" alto={54} estilo={{ marginTop: 22, borderWidth: 1.5 }}
-        onPress={() => NavDueno.cerrarSesion()}
-      />
-      {hojaRecordatorios ? (
-        <DialogoMultiple
-          titulo="Recordatorios de turnos y vacunas"
-          opciones={["Avisos en la app", "Por correo (el día antes del turno y una semana antes de cada dosis)"]}
-          marcadas={[DuenoRepo.recordatorio("recordatorios"), DuenoRepo.recordatorio("recordatorios_correo")]}
-          alCerrar={() => setHojaRecordatorios(false)}
-          alGuardar={([enLaApp, porCorreo]) => {
-            DuenoRepo.guardarRecordatorios(enLaApp, porCorreo);
-            Avisos.mostrar("Preferencias guardadas");
-          }}
-        />
-      ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mi cuenta" onPress={() => BajaDeCuenta.confirmar()} style={[estilos.eliminar, cursorTocable]}>
-        <Texto variante="cuerpo" tamano={14} centrado>Eliminar mi cuenta</Texto>
-      </Pressable>
 
       <HojaLista
         visible={hojaMascotas} alCerrar={() => setHojaMascotas(false)} titulo="Mis mascotas"
@@ -400,24 +328,6 @@ export default function PerfilPantalla() {
           ))}
         </View>
         <Boton titulo="Cancelar" variante="texto" estilo={{ marginTop: 8 }} onPress={() => setHojaAjuste(false)} />
-      </HojaInferior>
-
-      <HojaInferior
-        visible={hojaPassword} alCerrar={() => setHojaPassword(false)}
-        pie={
-          <View style={{ flexDirection: "row" }}>
-            <Boton titulo="Cancelar" variante="secundario" estilo={{ flex: 1, marginRight: 10 }} onPress={() => setHojaPassword(false)} />
-            <Boton titulo="Guardar" estilo={{ flex: 1 }} cargando={guardando} onPress={() => void guardarPassword()} />
-          </View>
-        }
-      >
-        <Texto variante="titulo" tamano={20} accessibilityRole="header">Cambiar contraseña</Texto>
-        <Campo estilo={{ marginTop: 12 }} placeholder="Contraseña actual" value={actual} onChangeText={setActual} contrasena returnKeyType="next" />
-        <Campo estilo={{ marginTop: 8 }} placeholder="Nueva contraseña" value={nueva} onChangeText={setNueva} contrasena returnKeyType="next" />
-        <Campo
-          estilo={{ marginTop: 8 }} placeholder="Confirmar nueva contraseña" value={confirmar} onChangeText={setConfirmar} contrasena
-          returnKeyType="go" onSubmitEditing={() => void guardarPassword()}
-        />
       </HojaInferior>
 
       {hojaRecepcion ? <VeterinariasHoja alCerrar={() => setHojaRecepcion(false)} /> : null}

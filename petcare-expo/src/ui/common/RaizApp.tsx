@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { LogBox, Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -46,10 +46,12 @@ function fondoDelDocumento(): void {
 export function RaizApp({ children }: { children?: ReactNode }) {
   const [cargadas, errorFuentes] = useFonts({ Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
   const modo = useTema();
-  const listo = cargadas || !!errorFuentes;
+  // Se espera el tema guardado: así la app no aparece un instante en claro para después pasar a oscuro
+  const [temaListo, setTemaListo] = useState(false);
+  const listo = (cargadas || !!errorFuentes) && temaListo;
 
   useEffect(() => {
-    void Tema.cargar();
+    void Tema.cargar().finally(() => setTemaListo(true));
     // Los errores de las escrituras en segundo plano se muestran como cartel
     Servicios.alMostrarError = (mensaje) => Avisos.error(mensaje);
     // El catálogo de servicios (lo usa también el registro del veterinario, antes de tener cuenta)
@@ -72,7 +74,8 @@ export function RaizApp({ children }: { children?: ReactNode }) {
     <GestureHandlerRootView style={estilos.raiz}>
       <SafeAreaProvider>
         <StatusBar style={Tema.oscuro() ? "light" : "dark"} />
-        <View style={[estilos.raiz, { backgroundColor: Colores.loginBg }]}>
+        {/* Al cambiar el tema se vuelve a dibujar todo: cada pantalla toma sus estilos claros u oscuros */}
+        <View key={modo} style={[estilos.raiz, { backgroundColor: Colores.loginBg }]}>
           {children}
           <AvisosHost />
         </View>

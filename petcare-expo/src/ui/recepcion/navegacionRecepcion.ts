@@ -10,6 +10,7 @@ export const NavRecepcion = {
   irAPerfil() { router.navigate("/recepcion/perfil"); },
   /** Ventas y stock de la veterinaria. */
   irAVentas() { router.push("/recepcion/ventas"); },
+  irAConfiguracion() { router.push("/recepcion/configuracion"); },
   /** Turno nuevo; con [vetId] y [mascotaId] ya elegidos si se sabe para quién es. */
   nuevoTurno(vetId: string | null = null, mascotaId: string | null = null) {
     const params: Record<string, string> = {};

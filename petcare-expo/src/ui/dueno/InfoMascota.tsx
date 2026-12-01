@@ -13,7 +13,7 @@ import { ChipEstadoMascota } from "../common/ComponentesDueno";
 import { AlertasClinicas, EvolucionPeso } from "../common/FichaClinica";
 import { Icono, type NombreIcono } from "../common/Icono";
 import { ImagenRemota } from "../common/ImagenRemota";
-import { Colores, sombra } from "../common/tema";
+import { Colores, sombra, BLANCO_SOBRE_COLOR } from "../common/tema";
 import { Texto } from "../common/Texto";
 import { cursorTocable } from "../common/Web";
 import { iconoDeTipo } from "./ComponentesHome";
@@ -146,7 +146,7 @@ const estilos = StyleSheet.create({
   scroll: { paddingTop: 8, paddingBottom: 28 },
   hero: { borderRadius: 22, alignItems: "center", paddingHorizontal: 18, paddingTop: 22, paddingBottom: 20, overflow: "hidden", ...sombra(2) },
   heroMarca: { position: "absolute", right: -16, bottom: -22, opacity: 0.12, transform: [{ rotate: "-10deg" }] },
-  marcoFoto: { width: 116, height: 116, borderRadius: 58, backgroundColor: Colores.white, padding: 3 },
+  marcoFoto: { width: 116, height: 116, borderRadius: 58, backgroundColor: BLANCO_SOBRE_COLOR, padding: 3 },
   foto: { width: 110, height: 110, borderRadius: 55, backgroundColor: Colores.lightTeal },
   camara: { position: "absolute", right: 0, bottom: 0, width: 36, height: 36, borderRadius: 18, backgroundColor: Colores.white, alignItems: "center", justifyContent: "center", ...sombra(2) },
   tipoRaza: { flexDirection: "row", alignItems: "center", marginTop: 4 },

@@ -5,6 +5,7 @@
 import { CatalogoMedico } from "../../data/catalogoMedico";
 import type { NombreIcono } from "./Icono";
 import { Colores } from "./tema";
+import { conTema } from "../../theme/estilosConTema";
 
 /** Ícono, color de fondo y color del ícono. */
 export interface EstiloItem {
@@ -50,12 +51,12 @@ function colorGenerico(categoria: string | null | undefined): string {
   return Colores.accentPurple;
 }
 
-const verde = { fondo: Colores.iconGreenBg, color: Colores.successGreen };
-const azul = { fondo: Colores.iconBlueBg, color: Colores.primaryTeal };
-const rojo = { fondo: Colores.iconPinkBg, color: Colores.dangerRed };
-const violeta = { fondo: Colores.iconPurpleBg, color: Colores.accentPurple };
-const naranja = { fondo: Colores.iconOrangeBg, color: Colores.accentOrange };
-const teal = { fondo: Colores.iconTealBg, color: Colores.primaryTeal };
+const verde = conTema({ fondo: Colores.iconGreenBg, color: Colores.successGreen });
+const azul = conTema({ fondo: Colores.iconBlueBg, color: Colores.primaryTeal });
+const rojo = conTema({ fondo: Colores.iconPinkBg, color: Colores.dangerRed });
+const violeta = conTema({ fondo: Colores.iconPurpleBg, color: Colores.accentPurple });
+const naranja = conTema({ fondo: Colores.iconOrangeBg, color: Colores.accentOrange });
+const teal = conTema({ fondo: Colores.iconTealBg, color: Colores.primaryTeal });
 
 /** Ícono y colores con los que se presenta un servicio o una especialidad médica al elegirla. */
 export function servicio(nombre: string): EstiloItem {
