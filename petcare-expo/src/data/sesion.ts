@@ -117,8 +117,7 @@ const ESPERA_AVISO_SIN_LEER_MS = 1500;
 
 /** La cuenta que tiene la sesión iniciada y la carga de sus datos desde el servidor. */
 class SesionImpl {
-  // El id y el modo viven en CuentaActual para que los repositorios los lean sin importar Sesion
-  private _perfil: PerfilDto | null = null;
+  // El id, el modo y el perfil viven en CuentaActual para que los repositorios los lean sin importar Sesion
   private _rolesDisponibles: Rol[] = [];
 
   /**
@@ -139,7 +138,7 @@ class SesionImpl {
     return CuentaActual.rol;
   }
   get perfil(): PerfilDto | null {
-    return this._perfil;
+    return CuentaActual.perfil;
   }
 
   /**
@@ -188,7 +187,7 @@ class SesionImpl {
   private async cargar(id: string): Promise<Resultado> {
     let datos = await Servicios.fuente.miPerfil();
     CuentaActual.usuarioId = id;
-    this._perfil = datos;
+    CuentaActual.perfil = datos;
     try {
       await FotosPendientes.subirCredencial(datos.email, id);
       await FotosPendientes.subirCertificados(datos.email, id);
@@ -215,7 +214,7 @@ class SesionImpl {
     }
     if (subieron) {
       datos = await Servicios.fuente.miPerfil();
-      this._perfil = datos;
+      CuentaActual.perfil = datos;
     }
     const roles = rolesDe(datos);
     if (datos.rol !== "admin") {
@@ -244,7 +243,7 @@ class SesionImpl {
 
   /** Carga los datos del modo elegido y deja la sesión lista para usarse en él. */
   async entrarComo(rolElegido: Rol): Promise<ResultadoListo> {
-    const datos = this._perfil;
+    const datos = CuentaActual.perfil;
     if (!datos) throw new Error("No hay una sesión abierta");
     if (!this.rolesDisponibles.includes(rolElegido)) {
       throw new Error(`La cuenta no puede ingresar como ${rolElegido}`);
@@ -289,7 +288,7 @@ class SesionImpl {
   /** Vuelve a pedir el perfil: sirve para enterarse de que el rol de veterinario fue aprobado. */
   async actualizarRoles(): Promise<void> {
     const datos = await Servicios.fuente.miPerfil();
-    this._perfil = datos;
+    CuentaActual.perfil = datos;
     this._rolesDisponibles = rolesDe(datos);
   }
 
@@ -421,7 +420,7 @@ class SesionImpl {
   /** Vuelve a pedir el perfil propio después de un cambio que el servidor rechazó. */
   async recargarPerfil(): Promise<void> {
     const datos = await Servicios.fuente.miPerfil();
-    this._perfil = datos;
+    CuentaActual.perfil = datos;
     if (CuentaActual.rol === "VETERINARIO") await PerfilVetRepo.cargar(datos);
     else if (CuentaActual.rol === "DUENO") await DuenoRepo.cargar(datos);
     Servicios.avisarCambio();
@@ -480,7 +479,7 @@ class SesionImpl {
   olvidar(): void {
     this.descartarDatosDelModo();
     CuentaActual.usuarioId = null;
-    this._perfil = null;
+    CuentaActual.perfil = null;
     this._rolesDisponibles = [];
     Imagenes.limpiarCache();
   }

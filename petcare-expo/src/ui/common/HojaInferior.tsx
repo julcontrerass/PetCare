@@ -4,6 +4,7 @@ import { Icono } from "./Icono";
 import { Colores, sombra, useTema } from "./tema";
 import { useMargenes } from "./Margenes";
 import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useEscritorio, useFoco, useTeclaEscape } from "./Web";
+import { MOTOR_NATIVO } from "./Diseno";
 
 export interface HojaInferiorProps {
   visible: boolean;
@@ -69,9 +70,9 @@ export function HojaInferior({
     if (visible) {
       setMontada(true);
       arrastre.setValue(0);
-      Animated.timing(progreso, { toValue: 1, duration: DURACION, useNativeDriver: true }).start();
+      Animated.timing(progreso, { toValue: 1, duration: DURACION, useNativeDriver: MOTOR_NATIVO }).start();
     } else if (montada) {
-      Animated.timing(progreso, { toValue: 0, duration: 180, useNativeDriver: true }).start(({ finished }) => {
+      Animated.timing(progreso, { toValue: 0, duration: 180, useNativeDriver: MOTOR_NATIVO }).start(({ finished }) => {
         if (finished) setMontada(false);
       });
     }
@@ -87,9 +88,9 @@ export function HojaInferior({
         onPanResponderMove: (_, g) => arrastre.setValue(Math.max(g.dy, 0)),
         onPanResponderRelease: (_, g) => {
           if (g.dy > 100 || g.vy > 0.8) cerrarRef.current();
-          Animated.timing(arrastre, { toValue: 0, duration: 160, useNativeDriver: true }).start();
+          Animated.timing(arrastre, { toValue: 0, duration: 160, useNativeDriver: MOTOR_NATIVO }).start();
         },
-        onPanResponderTerminate: () => Animated.timing(arrastre, { toValue: 0, duration: 160, useNativeDriver: true }).start(),
+        onPanResponderTerminate: () => Animated.timing(arrastre, { toValue: 0, duration: 160, useNativeDriver: MOTOR_NATIVO }).start(),
       }),
     [arrastre],
   );

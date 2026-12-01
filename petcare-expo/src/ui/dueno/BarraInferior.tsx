@@ -15,6 +15,7 @@ import { ANCHO_COLUMNA, cursorTocable, estiloFoco, useFoco, useTeclaEscape } fro
 import { EstadoDueno } from "./estadoDueno";
 import { MenuMas, pestanaDeRuta, useMenuMasAbierto, type PestanaDueno } from "./menuMas";
 import { NavDueno } from "./navegacionDueno";
+import { MOTOR_NATIVO } from "../common/Diseno";
 
 export const ALTO_BARRA = 80;
 
@@ -66,8 +67,8 @@ export function BarraInferior({ ruta }: BarraInferiorProps) {
   // Como en Android: el botón crece un poco y vuelve (100 ms cada tramo)
   const rebotarFab = () => {
     Animated.sequence([
-      Animated.timing(escalaFab, { toValue: 1.2, duration: 100, useNativeDriver: true }),
-      Animated.timing(escalaFab, { toValue: 1, duration: 100, useNativeDriver: true }),
+      Animated.timing(escalaFab, { toValue: 1.2, duration: 100, useNativeDriver: MOTOR_NATIVO }),
+      Animated.timing(escalaFab, { toValue: 1, duration: 100, useNativeDriver: MOTOR_NATIVO }),
     ]).start();
   };
   return (

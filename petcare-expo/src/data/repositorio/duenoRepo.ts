@@ -12,7 +12,6 @@ import {
 } from "../../model/tomas";
 import { Servicios } from "../servicios";
 import { CuentaActual } from "../cuentaActual";
-import { Sesion } from "../sesion";
 import { prescripcionDeDto, signosVacios, TEXTO_COMIDA } from "../../model/clinica";
 import type { Prescripcion, SignosVitales } from "../../model/clinica";
 import {
@@ -706,11 +705,11 @@ class DuenoRepoImpl {
    * está cargado está activado. Se guardan junto a las demás preferencias de la cuenta, sin pisarlas.
    */
   recordatorio(clave: "recordatorios" | "recordatorios_correo"): boolean {
-    return Sesion.perfil?.preferencias?.[clave] !== false;
+    return CuentaActual.perfil?.preferencias?.[clave] !== false;
   }
 
   guardarRecordatorios(enLaApp: boolean, porCorreo: boolean): void {
-    const perfil = Sesion.perfil;
+    const perfil = CuentaActual.perfil;
     const preferencias = { ...(perfil?.preferencias ?? {}), recordatorios: enLaApp, recordatorios_correo: porCorreo };
     if (perfil) perfil.preferencias = preferencias;
     void Servicios.escribir({ alFallar: this.recargarSiFalla }, async () => {

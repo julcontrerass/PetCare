@@ -8,6 +8,7 @@ import { useMargenes } from "./Margenes";
 import { Colores, sombra, useTema } from "./tema";
 import { Texto } from "./Texto";
 import { ANCHO_COLUMNA, cursorTocable } from "./Web";
+import { MOTOR_NATIVO } from "./Diseno";
 
 function Banner({ banner }: { banner: BannerAviso | null }) {
   useTema();
@@ -19,9 +20,9 @@ function Banner({ banner }: { banner: BannerAviso | null }) {
     if (banner) {
       setMostrado(banner);
       progreso.setValue(0);
-      Animated.timing(progreso, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+      Animated.timing(progreso, { toValue: 1, duration: 220, useNativeDriver: MOTOR_NATIVO }).start();
     } else {
-      Animated.timing(progreso, { toValue: 0, duration: 160, useNativeDriver: true }).start(({ finished }) => {
+      Animated.timing(progreso, { toValue: 0, duration: 160, useNativeDriver: MOTOR_NATIVO }).start(({ finished }) => {
         if (finished) setMostrado(null);
       });
     }

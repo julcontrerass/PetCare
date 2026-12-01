@@ -11,6 +11,7 @@ import { Icono, type NombreIcono } from "./Icono";
 import { Colores } from "./tema";
 import { Texto } from "./Texto";
 import { cursorTocable, estiloFoco, useFoco } from "./Web";
+import { MOTOR_NATIVO } from "./Diseno";
 
 /** Cómo se dibuja el círculo del ícono de cada tipo de aviso: fondo, color del ícono y el ícono. */
 export interface EstiloAviso {
@@ -62,7 +63,7 @@ function TarjetaAvisoComponente({ tipo, titulo, mensaje, creada, sinLeer = false
   const borrar = () => {
     if (saliendo) return;
     setSaliendo(true);
-    Animated.timing(progreso, { toValue: 1, duration: 160, useNativeDriver: true }).start(() => alBorrar?.());
+    Animated.timing(progreso, { toValue: 1, duration: 160, useNativeDriver: MOTOR_NATIVO }).start(() => alBorrar?.());
   };
 
   return (

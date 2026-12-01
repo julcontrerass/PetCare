@@ -7,7 +7,7 @@
  * y recibían el `Context` ahora devuelven una promesa y no reciben contexto.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Notifications from "expo-notifications";
+import * as Notifications from "./notificaciones";
 import { AppState, Linking, Platform } from "react-native";
 import { Colores } from "../../theme/colores";
 import { Fechas } from "../../util/fechas";

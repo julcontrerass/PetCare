@@ -5,7 +5,7 @@
  * fecha). La lógica que decide QUÉ avisar y CUÁNDO (`paraDueno`, `paraManuales`, `paraVacunas`, `paraMedicacion`,
  * `paraVeterinario`) es pura y no toca el sistema; `programar` es la única parte que habla con Expo.
  */
-import * as Notifications from "expo-notifications";
+import * as Notifications from "./notificaciones";
 import { Platform } from "react-native";
 import { Fechas } from "../../util/fechas";
 import { LocalDate, LocalDateTime } from "../../util/tiempo";

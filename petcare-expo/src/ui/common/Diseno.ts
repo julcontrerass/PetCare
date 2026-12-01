@@ -3,6 +3,13 @@
  *
  * Diseno.forzar (forzar el cálculo de layout tras el ingreso) es un arreglo de Android y no existe en React Native.
  */
+import { Platform } from "react-native";
+
+/**
+ * Para `useNativeDriver` de Animated: en la web no existe el motor nativo de animaciones (avisaría en cada una y
+ * caería igual al de JavaScript).
+ */
+export const MOTOR_NATIVO = Platform.OS !== "web";
 
 export const Diseno = {
   /** Alto mínimo de lo tocable (dp). */

@@ -2,7 +2,7 @@
  * Migrado de PetCareApp.kt (Application.onCreate). Se llama una vez al arrancar la app, antes de dibujar la
  * primera pantalla. Corre igual en Android, iOS y la web.
  */
-import * as Notifications from "expo-notifications";
+import * as Notifications from "./avisos/notificaciones";
 import { Platform } from "react-native";
 import { AvisosDelSistema } from "./avisos/avisosDelSistema";
 import { Servicios } from "./servicios";

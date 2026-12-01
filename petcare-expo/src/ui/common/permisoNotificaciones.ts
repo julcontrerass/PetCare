@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Notifications from "expo-notifications";
+import * as Notifications from "../../data/avisos/notificaciones";
 import { Platform } from "react-native";
 import { Avisos } from "./Avisos";
 
